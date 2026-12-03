@@ -1,0 +1,14 @@
+{
+  "name": "lote-premium",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lote Premium: gestión de planta con datos en la nube (Netlify Functions + Blobs)",
+  "scripts": {
+    "dev": "node dev/serve.mjs",
+    "test:api": "node dev/api-test.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}

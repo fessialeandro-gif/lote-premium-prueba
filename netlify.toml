@@ -1,0 +1,16 @@
+# Lote Premium · configuración de Netlify
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# el programa siempre se pide fresco, así cada actualización llega al instante
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+    X-Robots-Tag = "noindex"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
