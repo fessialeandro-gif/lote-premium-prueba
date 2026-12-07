@@ -81,6 +81,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav a svg{width:17px;height:17px;flex:none;opacity:.8}
 .nav a:hover{background:var(--side-2);color:var(--side-hi)}
 .nav a.on{background:var(--side-2);color:var(--side-hi);box-shadow:inset 2px 0 0 var(--accent)}
+.nav a .pill.cnt{background:var(--side-2);color:var(--side-hi)}
 .nav a .pill{margin-left:auto;background:var(--crit);color:#fff;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px}
 .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .side-foot{margin-top:auto;font-size:11.5px;line-height:1.45;padding:12px 10px;border-top:1px solid var(--side-2);opacity:.85}
@@ -954,7 +955,7 @@ function renderNav(r){
  renderWho();
  {const bn=brandName(),el=$("#brandName");if(el){el.textContent=bn;el.title=bn;el.classList.toggle("long",bn.length>16)}document.title=bn+" · Gestión de planta"}
  $("#nav").innerHTML=NAV.filter(n=>n.length===1||!me()||canSee(n[0])).map(n=>n.length===1?`<div class="nav-label">${n[0]}</div>`:
-  `<a href="#${n[0]}" class="${r===n[0]?"on":""}">${ico(n[0])}<span>${n[1]}</span>${n[0]==="stock"&&bm?`<em class="pill" style="font-style:normal">${bm}</em>`:""}${n[0]==="pedidos"&&atr?`<em class="pill" style="font-style:normal" title="${atr} pedidos atrasados">${atr}</em>`:""}</a>`).join("");
+  `<a href="#${n[0]}" class="${r===n[0]?"on":""}">${ico(n[0])}<span>${n[1]}</span>${n[0]==="stock"&&bm?`<em class="pill" style="font-style:normal">${bm}</em>`:""}${n[0]==="formulas"&&S.fos.length?`<em class="pill cnt" style="font-style:normal" title="${S.fos.length} fórmulas cargadas">${S.fos.length}</em>`:""}${n[0]==="pedidos"&&atr?`<em class="pill" style="font-style:normal" title="${atr} pedidos atrasados">${atr}</em>`:""}</a>`).join("");
 }
 function head(eb,title,actions=""){return `<div class="head"><div><div class="eyebrow">${eb}</div><h1>${title}</h1></div><div class="actions">${actions}</div></div>`}
 let toastT;
@@ -1086,7 +1087,7 @@ V.pedidos=()=>{
  `<div class="toolbar"><div class="filters"><button class="chip ${f==="todos"?"on":""}" data-act="pedFiltro" data-id="todos">Todos · ${S.pedidos.length}</button>${STAGES.map((s,i)=>`<button class="chip stg st${i+1} ${f===s.k?"on":""}" data-act="pedFiltro" data-id="${s.k}">${s.label.split(" · ")[0]} · ${S.pedidos.filter(p=>p.estado===s.k).length}</button>`).join("")}${atr.length||f==="atrasados"?`<button class="chip late-f ${f==="atrasados"?"on":""}" data-act="pedFiltro" data-id="atrasados">Atrasados · ${atr.length}</button>`:""}</div>
  <span class="sub">Descuento de stock: <b>${S.cfg.descuento==="aprobacion"?"al aprobar el lote":"al enviar a fábrica"}</b> · <a href="#ajustes" style="color:var(--accent)">cambiar</a></span></div>
  <div class="tw"><div class="board">${STAGES.map((s,i)=>{const ps0=list.filter(p=>p.estado===s.k);const hoy=todayISO();const viejas=s.k==="cobrada"&&f!=="cobrada"?ps0.filter(p=>fechaCob(p)!==hoy):[];const ps=viejas.length?ps0.filter(p=>!viejas.includes(p)):ps0;return `<div class="col st${i+1}"><div class="col-h"><b>${s.label}${s.k==="cobrada"&&f!=="cobrada"?' <small class="col-hoy">hoy</small>':""}</b><span>${ps.length}</span></div><div class="col-list">
- ${ps.map(p=>{const its=pIt(p),fx=fo(its[0].formulaId)||{cod:"—",nombre:"—"};const falt=stIdx(p.estado)<=1?needs(p).filter(n=>n.after<0).length:0;return `<div class="pcard ${(diasAtraso(p)??-1)>0?"late":""}" data-act="verPedido" data-id="${p.id}" tabindex="0" role="button"><div class="top"><span class="nro">#${p.nro}</span><span class="r"><span class="sub">${fdate(p.fecha)}</span><button class="icon-btn" data-act="delPedidoAsk" data-id="${p.id}" aria-label="Eliminar pedido #${p.nro}" title="Eliminar pedido">${ico("del")}</button></span></div>${presBadge("p:"+p.id)}<div class="cli">${esc(cli(p.clienteId).nombre)}</div>${its.length>1?`<div class="fo multi"><span class="chip">${its.length} productos</span> ${esc(pNombres(p).join(" · "))}</div>`:`<div class="fo">${fx.cod} · ${esc(fx.nombre)}</div>`}${pIt(p).some(i=>i.envId&&i.unid)?`<div class="sub env-l">${esc(pIt(p).filter(i=>i.envId&&i.unid).map(envTxt).join(" · "))}</div>`:""}${entregaChip(p)}${falt?`<span class="chip warn">Faltan ${falt} materias primas</span>`:""}<div class="meta"><span>${nf0.format(p.kg)} kg</span><b>${s.k==="remitida"?"Saldo "+money(saldo(p)):money(total(p))}</b></div>${s.next?`<button class="btn sm ${s.k==="pedido"?"":""}" data-act="advance" data-id="${p.id}">${s.next} →</button>`:""}</div>`}).join("")||`<div class="sub" style="padding:8px 4px">${s.k==="cobrada"&&viejas.length?"Ningún pedido cobrado hoy":"Sin pedidos"}</div>`}</div>${viejas.length?`<button class="col-old" data-act="pedFiltro" data-id="cobrada">Ver cobrados anteriores · ${viejas.length}</button>`:""}${ps.length>3?`<div class="col-more">${ps.length} pedidos · deslizá para ver más</div>`:""}</div>`}).join("")}</div></div>`;
+ ${ps.map(p=>{const its=pIt(p),fx=fo(its[0].formulaId)||{cod:"—",nombre:"—"};const falt=stIdx(p.estado)<=1?needs(p).filter(n=>n.after<0).length:0;return `<div class="pcard ${(diasAtraso(p)??-1)>0?"late":""}" data-act="verPedido" data-id="${p.id}" tabindex="0" role="button"><div class="top"><span class="nro">#${p.nro}</span><span class="r"><span class="sub">${fdate(p.fecha)}</span>${p.estado==="pedido"?`<button class="icon-btn" data-act="editPedido" data-id="${p.id}" aria-label="Editar pedido #${p.nro}" title="Editar nota de pedido">${ico("edit")}</button>`:""}<button class="icon-btn" data-act="delPedidoAsk" data-id="${p.id}" aria-label="Eliminar pedido #${p.nro}" title="Eliminar pedido">${ico("del")}</button></span></div>${presBadge("p:"+p.id)}<div class="cli">${esc(cli(p.clienteId).nombre)}</div>${its.length>1?`<div class="fo multi"><span class="chip">${its.length} productos</span> ${esc(pNombres(p).join(" · "))}</div>`:`<div class="fo">${fx.cod} · ${esc(fx.nombre)}</div>`}${pIt(p).some(i=>i.envId&&i.unid)?`<div class="sub env-l">${esc(pIt(p).filter(i=>i.envId&&i.unid).map(envTxt).join(" · "))}</div>`:""}${entregaChip(p)}${falt?`<span class="chip warn">Faltan ${falt} materias primas</span>`:""}<div class="meta"><span>${nf0.format(p.kg)} kg</span><b>${s.k==="remitida"?"Saldo "+money(saldo(p)):money(total(p))}</b></div>${s.next?`<button class="btn sm ${s.k==="pedido"?"":""}" data-act="advance" data-id="${p.id}">${s.next} →</button>`:""}</div>`}).join("")||`<div class="sub" style="padding:8px 4px">${s.k==="cobrada"&&viejas.length?"Ningún pedido cobrado hoy":"Sin pedidos"}</div>`}</div>${viejas.length?`<button class="col-old" data-act="pedFiltro" data-id="cobrada">Ver cobrados anteriores · ${viejas.length}</button>`:""}${ps.length>3?`<div class="col-more">${ps.length} pedidos · deslizá para ver más</div>`:""}</div>`}).join("")}</div></div>`;
 };
 
 V.formulas=()=>head("Recetas de producción","Fórmulas",`<button class="btn" data-act="importFo">${ico("upload")}Importar fórmula tipo</button><button class="btn pri" data-act="editFo">${ico("plus")}Nueva fórmula</button>`)+
@@ -1268,7 +1269,7 @@ function verPedido(id){
  <div><span>Entrega${(diasAtraso(p)??-1)>0?` · <b style="color:var(--crit)">atrasado ${diasAtraso(p)} d</b>`:""}</span><b>${fdate(p.entrega)} ${stIdx(p.estado)<stIdx("remitida")?`<button class="linkish" data-act="entregaEdit" data-id="${p.id}">cambiar</button>`:""}</b></div><div><span>Lote</span><b class="mono">${p.lote||"—"}</b></div><div><span>Remito</span><b class="mono" style="font-size:12px">${p.remitoNro||"—"}</b></div><div><span>Saldo</span><b>${facturado(p)?money(saldo(p)):"—"}</b></div></div>
  ${multi||its.some(i=>i.envId)?`<div class="tw" style="border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>Producto</th><th>Envase</th><th class="num">Cantidad</th><th class="num">Precio/kg</th><th class="num">Importe</th></tr></thead><tbody>${its.map(i=>{const fx=fo(i.formulaId);return `<tr><td><div style="font-weight:600">${esc(fx?.nombre||"—")}</div><div class="code">${fx?.cod||""}</div></td><td>${esc(envTxt(i))}${i.envId&&i.unid?`<div class="sub">${money(i.envPrecio)} c/u</div>`:""}</td><td class="num">${nf0.format(i.kg)} kg</td><td class="num">${money(i.precioKg)}</td><td class="num" style="font-weight:600">${money(itImp(i))}</td></tr>`}).join("")}</tbody></table></div>`:""}
  <div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h2 style="font-size:14px">${multi?`Materias primas del pedido · ${needs(p).length}`:`${esc(f.nombre)} · ${f.items.length} componentes`}</h2>${p.stockDescontado?'<span class="chip ok">Stock descontado</span>':'<span class="chip">Stock sin descontar</span>'}</div>${p.stockDescontado?"":needsSummary(p)}<div style="margin-top:10px">${needsTable(p,!p.stockDescontado)}</div></div>${(p.trazas||[]).filter(t=>t.lote).length?`<div><h2 style="font-size:14px;margin-bottom:8px">Lotes de materia prima usados</h2><div class="tw" style="border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>Materia prima</th><th>Lote</th><th>Vence</th><th class="num">Cantidad</th></tr></thead><tbody>${p.trazas.filter(t=>t.lote).map(t=>{const m=mp(t.mpId);return `<tr><td>${esc(m?.nombre||"—")}<div class="code">${m?.cod||""}</div></td><td class="mono">${esc(t.lote)}</td><td class="mono">${t.vence?fdate(t.vence):"—"}</td><td class="num">${m?qu(m,t.cant):t.cant}</td></tr>`}).join("")}</tbody></table></div></div>`:""}`,
- `<button class="btn danger" data-act="delPedidoAsk" data-id="${p.id}">${ico("del")}Eliminar pedido</button><span style="flex:1"></span>${p.remitoNro?`<button class="btn" data-act="remito" data-id="${p.id}">${ico("facturacion")}Ver remito</button>`:""}<button class="btn" data-act="close">Cerrar</button>${s.next?`<button class="btn pri" data-act="advance" data-id="${p.id}">${s.next} →</button>`:""}`,{wide:true,eyebrow:`Pedido #${p.nro} · ${fdate(p.fecha)}`,nofocus:true});
+ `<button class="btn danger" data-act="delPedidoAsk" data-id="${p.id}">${ico("del")}Eliminar pedido</button>${p.estado==="pedido"?`<button class="btn" data-act="editPedido" data-id="${p.id}">${ico("edit")}Editar</button>`:""}<span style="flex:1"></span>${p.remitoNro?`<button class="btn" data-act="remito" data-id="${p.id}">${ico("facturacion")}Ver remito</button>`:""}<button class="btn" data-act="close">Cerrar</button>${s.next?`<button class="btn pri" data-act="advance" data-id="${p.id}">${s.next} →</button>`:""}`,{wide:true,eyebrow:`Pedido #${p.nro} · ${fdate(p.fecha)}`,nofocus:true});
  PRES.on("p:"+p.id);
 }
 
@@ -1345,29 +1346,32 @@ function saveCobro(id){
 }
 
 function needData(title,msg,btns){modal(title,`<div class="callout warn"><span>${msg}</span></div>`,`<button class="btn" data-act="close">Cerrar</button>${btns.map(([r,l])=>`<button class="btn pri" data-act="goClose" data-id="${r}">${l}</button>`).join("")}`,{nofocus:true})}
-function newPedido(){
+function newPedido(editId){
+ const P=typeof editId==="string"?ped(editId):null;
+ if(P&&P.estado!=="pedido"){toast("Solo se puede editar mientras está en Nota de pedido");return}
  if(!S.clientes.length||!S.fos.length)return needData("Faltan datos para el pedido","Para hacer una nota de pedido necesitás al menos <b>un cliente</b> y <b>una fórmula</b> cargados.",[...(!S.clientes.length?[["clientes","Cargar clientes"]]:[]),...(!S.fos.length?[["formulas","Cargar fórmulas"]]:[])]);
  const t=todayISO();
- modal("Nueva nota de pedido",`<div class="fields">
- <label class="f full">Cliente<select id="npCli">${S.clientes.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join("")}</select></label>
- <label class="f">Fecha<input type="date" id="npFecha" value="${t}"></label>
- <label class="f">Entrega comprometida<input type="date" id="npEnt" value="${addDays(t,10)}"></label></div>
+ modal(P?`Editar nota de pedido #${P.nro}`:"Nueva nota de pedido",`${P?presBanner("p:"+P.id,"este pedido"):""}<div class="fields">
+ <label class="f full">Cliente<select id="npCli">${S.clientes.map(c=>`<option value="${c.id}" ${P&&P.clienteId===c.id?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+ <label class="f">Fecha<input type="date" id="npFecha" value="${P?P.fecha:t}"></label>
+ <label class="f">Entrega comprometida<input type="date" id="npEnt" value="${P?P.entrega||"":addDays(t,10)}"></label></div>
  <div class="np-box"><div class="np-h"><h2 style="font-size:14px">Productos del pedido</h2><span class="sub">Podés cargar varios productos bajo el mismo número de pedido.</span></div>
- <div id="npRows">${npRowHtml(S.fos[0].id,500)}</div>
+ <div id="npRows">${P?pIt(P).map(i=>npRowHtml(i.formulaId,i.kg,i.envId||"",i.precioKg,i.unid)).join(""):npRowHtml(S.fos[0].id,500)}</div>
  <div class="np-foot"><button class="btn sm" data-act="npAdd">${ico("plus")}Agregar otro producto</button><div class="np-tot" id="npTot"></div></div></div>
- <div id="npCheck"></div>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="savePedido">Crear nota de pedido</button>`,{wide:true,eyebrow:"Paso 1 del circuito"});
+ <div id="npCheck"></div>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="savePedido" data-id="${P?P.id:""}">${P?"Guardar cambios":"Crear nota de pedido"}</button>`,{wide:true,eyebrow:P?`${esc(cli(P.clienteId).nombre)} · se puede editar hasta que pase a formulación`:"Paso 1 del circuito"});
+ if(P)PRES.on("p:"+P.id);
  const R=$("#npRows");
  const sinc=(r,de)=>{const e=env(r.querySelector(".npEnv").value);if(!e)return;const k=r.querySelector(".npKg"),u=r.querySelector(".npUn");if(de==="un"){const n=Math.max(0,Math.round(parseNum(u.value)));if(n>0)k.value=n*e.cap}else{const kg=parseNum(k.value);u.value=kg>0?Math.ceil(kg/e.cap-1e-9):""}};
  R.addEventListener("change",e=>{const r=e.target.closest(".np-row");if(e.target.classList.contains("npFo")){delete r.querySelector(".npPk").dataset.touched;npUpd()}if(e.target.classList.contains("npEnv")){sinc(r,"kg");npUpd()}});
  R.addEventListener("input",e=>{const r=e.target.closest(".np-row");if(e.target.classList.contains("npPk"))e.target.dataset.touched=1;if(e.target.classList.contains("npKg"))sinc(r,"kg");if(e.target.classList.contains("npUn"))sinc(r,"un");if(e.target.matches(".npKg,.npPk,.npUn"))npUpd()});
  npUpd();
 }
-function npRowHtml(fid,kg,eid){const adm=isAdmin();const es=(S.envs||[]);eid=eid===undefined?"":eid;const e0=env(eid);return `<div class="np-row">
+function npRowHtml(fid,kg,eid,pk,un){const adm=isAdmin();const es=(S.envs||[]);eid=eid===undefined?"":eid;const e0=env(eid);return `<div class="np-row">
  <label class="f np-fo">Producto (fórmula)<select class="npFo">${S.fos.map(f=>`<option value="${f.id}" ${f.id===fid?"selected":""}>${f.cod} · ${esc(f.nombre)}</option>`).join("")}</select></label>
  <label class="f np-env">Envase<select class="npEnv"><option value="">A granel (sin envase)</option>${es.map(e=>`<option value="${e.id}" ${e.id===eid?"selected":""}>${esc(e.nombre)} · ${money(e.precio)}</option>`).join("")}</select></label>
  <label class="f np-kg">Cantidad (kg)<input type="number" class="npKg" value="${kg}" min="1" inputmode="decimal"></label>
- <label class="f np-un"${e0?"":" hidden"}>Unidades<input type="number" class="npUn" value="${e0?Math.ceil(kg/e0.cap):""}" min="1" step="1" inputmode="numeric"></label>
- <label class="f np-pk">Precio por kg${adm?"":" · de lista"}<input type="number" class="npPk" inputmode="decimal"${adm?"":' readonly title="Solo el administrador puede cambiar el precio"'}></label>
+ <label class="f np-un"${e0?"":" hidden"}>Unidades<input type="number" class="npUn" value="${e0?(un||Math.ceil(kg/e0.cap)):""}" min="1" step="1" inputmode="numeric"></label>
+ <label class="f np-pk">Precio por kg${adm?"":" · de lista"}<input type="number" class="npPk" inputmode="decimal"${pk>0?` value="${pk}" data-touched="1"`:""}${adm?"":' readonly title="Solo el administrador puede cambiar el precio"'}></label>
  <div class="np-imp"><span>Importe</span><b>—</b><small></small></div>
  <button class="icon-btn np-del" data-act="npDel" aria-label="Quitar este producto" title="Quitar este producto">${ico("del")}</button><div class="np-note"></div></div>`}
 function npRead(){return [...document.querySelectorAll("#npRows .np-row")].map(r=>{const eid=r.querySelector(".npEnv").value,e=env(eid);const it={formulaId:r.querySelector(".npFo").value,kg:parseNum(r.querySelector(".npKg").value),precioKg:parseNum(r.querySelector(".npPk").value)};if(e){it.envId=e.id;it.unid=Math.max(0,Math.round(parseNum(r.querySelector(".npUn").value)));it.envPrecio=+e.precio||0}return it})}
@@ -1384,12 +1388,18 @@ function npUpd(){
  $("#npTot").innerHTML=its.length?`<span>${its.length} ${its.length===1?"producto":"productos"} · ${nf0.format(kgT)} kg</span><b>${money(tot)}</b>${S.cfg.conIva?'<span class="sub">+ IVA</span>':""}`:"";
  $("#npCheck").innerHTML=kgT>0?`<div><h2 style="font-size:14px;margin-bottom:8px">Disponibilidad de materias primas · costo estimado ${money(cmp)}</h2>${needsSummary({items:its,kg:kgT})}${eu.length?`<div class="env-chk">${eu.map(x=>`<span class="chip ${x.falta?"crit":"ok"}">${esc(x.e?.nombre||"Envase")}: ${nf0.format(x.u)} u · stock ${nf0.format(x.e?.stock||0)}${x.falta?" · faltan "+nf0.format(x.u-(x.e?.stock||0)):""}</span>`).join("")}</div>`:""}</div>`:"";
 }
-function savePedido(){
+function savePedido(editId){
  const its=npRead();
  if(!its.length||its.some(i=>!(i.kg>0)||!(i.precioKg>0))){toast("Completá cantidad y precio de cada producto");return}
  if(its.some(i=>i.envId&&!(i.unid>0))){toast("Completá las unidades de cada envase");return}
  its.forEach(i=>{const e=env(i.envId);if(e)i.kg=+(i.unid*e.cap).toFixed(3)});
  const fecha=$("#npFecha").value||todayISO();const kgT=its.reduce((a,i)=>a+i.kg,0),n=its.reduce((a,i)=>a+i.kg*i.precioKg,0);
+ if(editId){const P=ped(editId);if(!P||P.estado!=="pedido"){toast("Este pedido ya avanzó y no se puede editar");closeModal();render();return}
+  const antes=`${cli(P.clienteId).nombre} · ${pDesc(P)} · ${money(total(P))}`;
+  Object.assign(P,{clienteId:$("#npCli").value,items:its,formulaId:its[0].formulaId,kg:kgT,precioKg:+(n/kgT).toFixed(4),fecha,entrega:$("#npEnt").value});
+  if(P.historial[0])P.historial[0].fecha=fecha;
+  logA("Editó la nota de pedido #"+P.nro,`Antes: ${antes} → Ahora: ${cli(P.clienteId).nombre} · ${pDesc(P)} · ${money(total(P))}`);
+  save();closeModal();render();toast(`Nota de pedido #${P.nro} actualizada`);return}
  const p={id:uid(),nro:++S.seq.nro,clienteId:$("#npCli").value,items:its,formulaId:its[0].formulaId,kg:kgT,precioKg:+(n/kgT).toFixed(4),fecha,entrega:$("#npEnt").value,estado:"pedido",stockDescontado:false,historial:[{estado:"pedido",fecha,uid:me()?.id}],lote:null,creadoPor:me()?.id};
  S.pedidos.push(p);logA("Creó la nota de pedido #"+p.nro,`${cli(p.clienteId).nombre} · ${pDesc(p)}`);save();closeModal();ui.pedFiltro="todos";location.hash="pedidos";render();toast(`Nota de pedido #${p.nro} creada${its.length>1?` con ${its.length} productos`:""}`);
 }
@@ -1619,7 +1629,8 @@ const A={
  advance:(id,el,e)=>{e.stopPropagation();advance(id)},
  confirmAdvance:confirmAdvance,
  cobro:cobroModal, saveCobro:saveCobro,
- newPedido:newPedido, savePedido:savePedido,
+ newPedido:()=>newPedido(), savePedido:id=>savePedido(id||null),
+ editPedido:(id,el,e)=>{e?.stopPropagation?.();newPedido(id)},
  tema:()=>{const n=temaActual()==="dark"?"light":"dark";try{localStorage.setItem(TEMA_KEY,n)}catch(e){}temaAplicar();renderWho();render();toast(n==="dark"?"Modo oscuro activado":"Modo claro activado")},
  npAdd:()=>{const R=$("#npRows");const last=npRead().pop();R.insertAdjacentHTML("beforeend",npRowHtml((S.fos.find(f=>!npRead().some(i=>i.formulaId===f.id))||S.fos[0]).id,last?.kg||100,last?.envId||""));npUpd();R.lastElementChild.querySelector(".npFo").focus()},
  entregaEdit:id=>{const p=ped(id);modal2("Cambiar fecha de entrega",`<div class="fields"><label class="f full">Nueva fecha de entrega comprometida<input type="date" id="enFecha" value="${p.entrega||todayISO()}"></label></div>`,`<button class="btn" data-act="close2">Cancelar</button><button class="btn pri" data-act="entregaSave" data-id="${id}">Guardar</button>`,{eyebrow:`Pedido #${p.nro}`})},
