@@ -485,7 +485,7 @@ body.locked .app{visibility:hidden}
 .who-b{all:unset;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;padding:5px 6px;border-radius:7px;color:var(--side-fg)}
 .who-b:hover{background:rgba(255,255,255,.08);color:var(--side-hi)}
 .who-b:focus-visible{outline:2px solid var(--accent)}
-.who-b svg{width:15px;height:15px}
+.who-b svg{width:15px;height:15px;flex:none}.who-b.tema{flex:none;padding:5px 9px}.who-b.tema span{display:none}
 @media (max-width:820px){.who{flex-wrap:nowrap}.who-act{width:auto;border:0;padding:0}.who-b span{display:none}.who-b{padding:6px}}
 @media (max-width:700px){.demo-note.help{flex-wrap:wrap;align-items:flex-start}.demo-note.help>span:nth-child(2){flex:1 1 calc(100% - 40px)}.demo-note .hn-act{margin-left:36px;width:100%}}
 .demo-note .hq{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:800;flex:none}
@@ -572,7 +572,7 @@ body.locked .app{visibility:hidden}
 
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g-main{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(3,minmax(0,1fr))}.flow button:nth-child(3){border-right:0}.flow button:nth-child(3)::after{display:none}.flow button:nth-child(-n+3){border-bottom:1px solid var(--line)}}
 @media (max-width:820px){
-  .app{grid-template-columns:minmax(0,1fr)}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start}
   body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--side)}
   .side{position:sticky;top:env(safe-area-inset-top,0px);height:auto;flex-direction:row;align-items:center;padding-block:10px;padding-right:max(14px,env(safe-area-inset-right,0px));gap:12px;z-index:20}
   .brand small,.side-foot,.nav-label{display:none}
@@ -1057,15 +1057,19 @@ function renderStockBody(){
  b.innerHTML=rows.map(m=>{const[s,l]=mpState(m);const c=comprometido(m.id);const disp=m.stock-c;return `<tr><td class="code">${m.cod}</td><td style="font-weight:600;min-width:200px">${esc(m.nombre)}${m.dens?`<div class="sub" style="font-weight:500">Líquido · ${nf3.format(m.dens)} kg/l</div>`:""}</td><td class="num">${qu(m,m.stock)}</td><td class="num muted">${c?qu(m,c):"—"}</td><td class="num" style="${disp<0?"color:var(--crit);font-weight:700":""}">${qu(m,disp)}</td><td class="num muted">${qu(m,m.min)}</td><td>${lvl(m)}</td><td><span class="chip ${s}">${l}</span></td><td class="num">${money(m.costo)}<span class="sub">\u00a0/${m.unidad||"kg"}</span></td><td class="num" style="white-space:nowrap"><button class="btn sm" data-act="compra" data-id="${m.id}">Ingreso</button> <button class="btn sm ghost" data-act="ajuste" data-id="${m.id}">Ajustar</button></td></tr>`}).join("")||`<tr><td colspan="10" class="empty">${S.mps.length?"Ninguna materia prima coincide.":"Todavía no hay materias primas. Tocá <b>Nueva materia prima</b> para cargar la primera."}</td></tr>`;
 }
 
+const buscaTool=(id,ph,val)=>`<div class="toolbar"><label class="search">${ico("search")}<input id="${id}" type="search" placeholder="${ph}" value="${esc(val||"")}" aria-label="${ph}"></label></div>`;
+const coincide=(q,arr)=>{q=(q||"").trim().toLowerCase();if(!q)return true;const qd=q.replace(/\D/g,"");return arr.some(x=>{const t=String(x||"").toLowerCase();return t.includes(q)||(qd.length>=3&&t.replace(/\D/g,"").includes(qd))})};
 V.clientes=()=>head("Cuentas corrientes","Clientes",`<button class="btn pri" data-act="newCli">${ico("plus")}Nuevo cliente</button>`)+
- `<div class="card"><div class="tw"><table><thead><tr><th>Cliente</th><th>CUIT</th><th>IVA</th><th>WhatsApp</th><th class="num">Pedidos</th><th class="num">Facturado</th><th class="num">Saldo</th><th></th></tr></thead><tbody>
- ${S.clientes.map(c=>{const ps=S.pedidos.filter(p=>p.clienteId===c.id);const fac=ps.filter(facturado).reduce((a,p)=>a+total(p),0);const s=cliSaldo(c.id);return `<tr class="click" data-act="ctaCli" data-id="${c.id}"><td style="font-weight:600">${esc(c.nombre)}</td><td class="code">${esc(c.cuit)}</td><td><span class="chip">${c.iva==="RI"?"Resp. Inscripto":"Monotributo"}</span></td><td class="code">${esc(c.tel||"—")}</td><td class="num">${ps.length}</td><td class="num">${money(fac)}</td><td class="num" style="font-weight:700;${s>0?"color:var(--warn)":""}">${money(s)}</td><td class="num"><button class="icon-btn ed" data-act="editCli" data-id="${c.id}" aria-label="Editar ${esc(c.nombre)}" title="Editar">${ico("edit")}</button></td></tr>`}).join("")||`<tr><td colspan="8" class="empty">Todavía no hay clientes. Tocá <b>Nuevo cliente</b> para cargar el primero.</td></tr>`}
- </tbody></table></div></div><p class="sub" style="margin-top:10px">Tocá un cliente para ver su cuenta corriente, o el lápiz para editar sus datos.</p>`;
+ (S.clientes.length?buscaTool("cliQ","Buscar por nombre, CUIT o teléfono",ui.cliQ):"")+
+ `<div class="card"><div class="tw"><table><thead><tr><th>Cliente</th><th>CUIT</th><th>IVA</th><th>WhatsApp</th><th class="num">Pedidos</th><th class="num">Facturado</th><th class="num">Saldo</th><th></th></tr></thead><tbody id="cliBody">${cliRows()}</tbody></table></div></div><p class="sub" style="margin-top:10px">Tocá un cliente para ver su cuenta corriente, o el lápiz para editar sus datos.</p>`;
+function cliRows(){const l=S.clientes.filter(c=>coincide(ui.cliQ,[c.nombre,c.cuit,c.tel]));
+ return l.map(c=>{const ps=S.pedidos.filter(p=>p.clienteId===c.id);const fac=ps.filter(facturado).reduce((a,p)=>a+total(p),0);const s=cliSaldo(c.id);return `<tr class="click" data-act="ctaCli" data-id="${c.id}"><td style="font-weight:600">${esc(c.nombre)}</td><td class="code">${esc(c.cuit)}</td><td><span class="chip">${c.iva==="RI"?"Resp. Inscripto":"Monotributo"}</span></td><td class="code">${esc(c.tel||"—")}</td><td class="num">${ps.length}</td><td class="num">${money(fac)}</td><td class="num" style="font-weight:700;${s>0?"color:var(--warn)":""}">${money(s)}</td><td class="num"><button class="icon-btn ed" data-act="editCli" data-id="${c.id}" aria-label="Editar ${esc(c.nombre)}" title="Editar">${ico("edit")}</button></td></tr>`}).join("")||`<tr><td colspan="8" class="empty">${S.clientes.length?"Ningún cliente coincide con la búsqueda.":"Todavía no hay clientes. Tocá <b>Nuevo cliente</b> para cargar el primero."}</td></tr>`}
 
 V.proveedores=()=>head("Cuentas corrientes","Proveedores",`<button class="btn" data-act="newProv">${ico("plus")}Nuevo proveedor</button><button class="btn pri" data-act="compra">${ico("cart")}Registrar compra</button>`)+
- `<div class="card"><div class="tw"><table><thead><tr><th>Proveedor</th><th>CUIT</th><th>Rubro</th><th>Teléfono</th><th class="num">Materias primas</th><th class="num">Compras</th><th class="num">Saldo a pagar</th><th></th></tr></thead><tbody>
- ${S.proveedores.map(p=>{const s=provSaldo(p.id);const cmp=S.compras.filter(c=>c.provId===p.id).reduce((a,c)=>a+c.kg*c.costo,0);return `<tr class="click" data-act="ctaProv" data-id="${p.id}"><td style="font-weight:600">${esc(p.nombre)}</td><td class="code">${esc(p.cuit)}</td><td class="muted">${esc(p.rubro)}</td><td class="code">${esc(p.tel||"—")}</td><td class="num">${S.mps.filter(m=>m.provId===p.id).length}</td><td class="num">${money(cmp)}</td><td class="num" style="font-weight:700;${s>0?"color:var(--warn)":""}">${money(s)}</td><td class="num" style="white-space:nowrap"><button class="btn sm" data-act="pagoProv" data-id="${p.id}">Registrar pago</button> <button class="icon-btn ed" data-act="editProv" data-id="${p.id}" aria-label="Editar ${esc(p.nombre)}" title="Editar" style="display:inline-grid;vertical-align:middle">${ico("edit")}</button></td></tr>`}).join("")||`<tr><td colspan="8" class="empty">Todavía no hay proveedores. Tocá <b>Nuevo proveedor</b> para cargar el primero.</td></tr>`}
- </tbody></table></div></div>`;
+ (S.proveedores.length?buscaTool("provQ","Buscar por nombre, CUIT, rubro o teléfono",ui.provQ):"")+
+ `<div class="card"><div class="tw"><table><thead><tr><th>Proveedor</th><th>CUIT</th><th>Rubro</th><th>Teléfono</th><th class="num">Materias primas</th><th class="num">Compras</th><th class="num">Saldo a pagar</th><th></th></tr></thead><tbody id="provBody">${provRows()}</tbody></table></div></div>`;
+function provRows(){const l=S.proveedores.filter(p=>coincide(ui.provQ,[p.nombre,p.cuit,p.rubro,p.tel]));
+ return l.map(p=>{const s=provSaldo(p.id);const cmp=S.compras.filter(c=>c.provId===p.id).reduce((a,c)=>a+c.kg*c.costo,0);return `<tr class="click" data-act="ctaProv" data-id="${p.id}"><td style="font-weight:600">${esc(p.nombre)}</td><td class="code">${esc(p.cuit)}</td><td class="muted">${esc(p.rubro)}</td><td class="code">${esc(p.tel||"—")}</td><td class="num">${S.mps.filter(m=>m.provId===p.id).length}</td><td class="num">${money(cmp)}</td><td class="num" style="font-weight:700;${s>0?"color:var(--warn)":""}">${money(s)}</td><td class="num" style="white-space:nowrap"><button class="btn sm" data-act="pagoProv" data-id="${p.id}">Registrar pago</button> <button class="icon-btn ed" data-act="editProv" data-id="${p.id}" aria-label="Editar ${esc(p.nombre)}" title="Editar" style="display:inline-grid;vertical-align:middle">${ico("edit")}</button></td></tr>`}).join("")||`<tr><td colspan="8" class="empty">${S.proveedores.length?"Ningún proveedor coincide con la búsqueda.":"Todavía no hay proveedores. Tocá <b>Nuevo proveedor</b> para cargar el primero."}</td></tr>`}
 
 V.cobranzas=()=>{
  const pend=S.pedidos.filter(p=>p.estado==="remitida").sort((a,b)=>a.fechaRemito.localeCompare(b.fechaRemito));
@@ -1506,6 +1510,7 @@ const A={
  confirmAdvance:confirmAdvance,
  cobro:cobroModal, saveCobro:saveCobro,
  newPedido:newPedido, savePedido:savePedido,
+ tema:()=>{const n=temaActual()==="dark"?"light":"dark";try{localStorage.setItem(TEMA_KEY,n)}catch(e){}temaAplicar();renderWho();render();toast(n==="dark"?"Modo oscuro activado":"Modo claro activado")},
  npAdd:()=>{const R=$("#npRows");const last=npRead().pop();R.insertAdjacentHTML("beforeend",npRowHtml((S.fos.find(f=>!npRead().some(i=>i.formulaId===f.id))||S.fos[0]).id,last?.kg||100));npUpd();R.lastElementChild.querySelector(".npFo").focus()},
  npDel:(id,el)=>{el.closest(".np-row").remove();npUpd()},
  navTg:()=>{const o=!document.body.classList.contains("nav-open");document.body.classList.toggle("nav-open",o);$("#navTg").setAttribute("aria-expanded",o)},
@@ -1577,6 +1582,8 @@ document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.tar
 document.addEventListener("input",e=>{
  if(e.target.id==="stockQ"){ui.stockQ=e.target.value;renderStockBody()}
  if(e.target.id==="facQ"){ui.facQ=e.target.value;renderFacBody()}
+ if(e.target.id==="cliQ"){ui.cliQ=e.target.value;const b=$("#cliBody");if(b)b.innerHTML=cliRows()}
+ if(e.target.id==="provQ"){ui.provQ=e.target.value;const b=$("#provBody");if(b)b.innerHTML=provRows()}
  if(e.target.classList.contains("fPct")){const it=fdraft.items[+e.target.dataset.i];if(fdraft.modo==="pct"){it.pct=parseNum(e.target.value);fdraft.pctDirty=true}else it.cant=parseNum(e.target.value);drawTotal()}
  if(fdraft&&["fMerma","fFab","fGan"].includes(e.target.id)){fdraft[{fMerma:"merma",fFab:"fab",fGan:"ganancia"}[e.target.id]]=parseNum(e.target.value);drawTotal()}
 });
@@ -1633,7 +1640,13 @@ async function logout(auto){if(sesion&&sesion.token){if(me())logA(auto?"Sesión 
 let lastTouch=0;
 ["click","keydown","pointermove","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{if(!sesion)return;const n=Date.now();if(n-lastTouch>15000){lastTouch=n;sesion.last=n;saveSesion()}},{passive:true}));
 setInterval(()=>{if(sesion&&!sesion.remember&&Date.now()-sesion.last>INACT_MS)logout(true)},60000);
-function renderWho(){const u=me(),w=$("#who");if(!w)return;w.innerHTML=u?`<span class="avw">${av(u)}<span class="sy ${syState}" id="syDot" title="${syTitle()}" role="img" aria-label="${syTitle()}"></span></span><button class="wn" data-act="myPw" title="Cambiar mi contraseña"><b>${esc(u.nombre)}</b><span>${ROLES[u.rol]}</span></button><div class="who-act"><button class="who-b" data-act="tourStart" title="Ver recorrido guiado">${ico("help")}<span>Ayuda</span></button><button class="who-b" data-act="logout" title="Cerrar sesión / cambiar de usuario">${ico("logout")}<span>Salir</span></button></div>`:""}
+// tema claro / oscuro: por defecto sigue al dispositivo; si se elige, se recuerda en este equipo
+const TEMA_KEY="lote-tema";
+function temaAplicar(){let t=null;try{t=localStorage.getItem(TEMA_KEY)}catch(e){}const r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=temaActual()==="dark"?"#0A1018":"#0D1520"}
+const temaActual=()=>document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+temaAplicar();
+const temaBtn=()=>{const d=temaActual()==="dark";return `<button class="who-b tema" data-act="tema" title="${d?"Pasar a modo claro":"Pasar a modo oscuro"}" aria-label="${d?"Pasar a modo claro":"Pasar a modo oscuro"}">${d?'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>'}<span>${d?"Claro":"Oscuro"}</span></button>`};
+function renderWho(){const u=me(),w=$("#who");if(!w)return;w.innerHTML=u?`<span class="avw">${av(u)}<span class="sy ${syState}" id="syDot" title="${syTitle()}" role="img" aria-label="${syTitle()}"></span></span><button class="wn" data-act="myPw" title="Cambiar mi contraseña"><b>${esc(u.nombre)}</b><span>${ROLES[u.rol]}</span></button><div class="who-act">${temaBtn()}<button class="who-b" data-act="tourStart" title="Ver recorrido guiado">${ico("help")}<span>Ayuda</span></button><button class="who-b" data-act="logout" title="Cerrar sesión / cambiar de usuario">${ico("logout")}<span>Salir</span></button></div>`:""}
 const authMark=`<div class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3"/><path d="M7 15h10"/></svg></div>`;
 const authShell=inner=>`<div class="au-ov"><div class="au" role="dialog" aria-modal="true" aria-labelledby="auT"><div class="au-brand">${authMark}<div><b>${esc(brandName())}</b><span class="sub">Gestión de planta</span></div></div>${inner}</div></div>`;
 let cloudHas=null,pendIn=null;
