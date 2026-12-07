@@ -81,7 +81,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav a svg{width:17px;height:17px;flex:none;opacity:.8}
 .nav a:hover{background:var(--side-2);color:var(--side-hi)}
 .nav a.on{background:var(--side-2);color:var(--side-hi);box-shadow:inset 2px 0 0 var(--accent)}
-.nav a .pill.cnt{background:var(--side-2);color:var(--side-hi)}
+.nav a .pill.cnt{background:var(--ok);color:#fff}
 .nav a .pill{margin-left:auto;background:var(--crit);color:#fff;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px}
 .nav a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .side-foot{margin-top:auto;font-size:11.5px;line-height:1.45;padding:12px 10px;border-top:1px solid var(--side-2);opacity:.85}
@@ -960,7 +960,7 @@ function renderNav(r){
 function head(eb,title,actions=""){return `<div class="head"><div><div class="eyebrow">${eb}</div><h1>${title}</h1></div><div class="actions">${actions}</div></div>`}
 let toastT;
 function toast(msg){document.querySelectorAll(".toast").forEach(t=>t.remove());const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3800)}
-let PRES={on(){},off(){},who(){return null}};
+let PRES={on(){},off(){},who(){return null},async check(k){return this.who(k)}};
 const presBadge=k=>{const n=PRES.who(k);return n?`<div class="pres" title="${esc(n)} está trabajando en esto ahora"><span class="pres-dot"></span>${esc(n.split(" ")[0])} está trabajando</div>`:""};
 const presBanner=(k,que)=>{const n=PRES.who(k);return n?`<div class="callout warn pres-b"><span><b>${esc(n)} está trabajando en ${que} ahora.</b> Coordiná con esa persona antes de hacer cambios para no pisarse.</span></div>`:""};
 function modal(title,body,foot,opts={}){
@@ -1091,10 +1091,18 @@ V.pedidos=()=>{
 };
 
 V.formulas=()=>head("Recetas de producción","Fórmulas",`<button class="btn" data-act="importFo">${ico("upload")}Importar fórmula tipo</button><button class="btn pri" data-act="editFo">${ico("plus")}Nueva fórmula</button>`)+
- `<div class="fgrid">${S.fos.map(f=>{const c=costoKg(f);const uso=S.pedidos.filter(p=>pUsaFo(p,f.id)).length;return `<div class="fcard">${presBadge("f:"+f.id)}<div><div class="code mono" style="font-size:12px;color:var(--muted)">${f.cod} · v${f.version} · ${f.items.length} comp. · ${uso} pedidos</div><h3>${esc(f.nombre)}</h3>${f.modo&&f.modo!=="pct"?`<div class="sub" style="margin-top:2px">Receta en ${f.modo==="g"?"gramos":"kilos"} · tanda de ${(f.modo==="g"?nf2:nf3).format(f.items.reduce((a,i)=>a+(+i.cant||0),0))} ${f.modo}</div>`:""}</div>${compBar(f)}
- <div class="fstats"><div><b>${money(precioF(f))}</b>precio/kg</div><div><b>${money(costoTerm(f))}</b>costo/kg</div><div><b style="margin-bottom:2px">${gananciaChip(+f.ganancia||0)}</b>ganancia</div></div>
- <div class="actions"><button class="btn sm" data-act="editFo" data-id="${f.id}">Ver y editar</button><button class="btn sm" data-act="calcLote" data-id="${f.id}">Calcular lote</button></div></div>`}).join("")||`<div class="fcard" style="grid-column:1/-1;align-items:flex-start"><h3>Todavía no hay fórmulas</h3><span class="sub">${S.mps.length?"Tocá <b>Nueva fórmula</b> para cargar la primera receta, o importá una desde Excel.":"Primero cargá las materias primas en <b>Stock</b>; después creá la primera fórmula acá."}</span>${S.mps.length?"":`<button class="btn sm" data-act="go" data-id="stock">Ir a Stock</button>`}</div>`}</div>
+ (S.fos.length?`<div class="toolbar"><label class="search">${ico("search")}<input id="foQ" type="search" placeholder="Buscar por código, nombre o materia prima" value="${esc(ui.foQ||"")}" aria-label="Buscar fórmula"></label><span class="sub" id="foCount">${foCount()}</span></div>`:"")+
+ `<div class="fgrid" id="foGrid">${foCards()}</div>
  <p class="sub" style="margin-top:14px">La barra muestra la composición: cada segmento es un componente en proporción a su porcentaje; el gris es agua. Cada fórmula admite de 1 a 100+ componentes. <b>Costo/kg</b> es el del producto terminado (materia prima + merma + fabricación); el precio sale de sumarle la ganancia.</p>`;
+function foFilt(){const q=(ui.foQ||"").trim().toLowerCase();if(!q)return S.fos;const ws=q.split(/\s+/);
+ return S.fos.filter(f=>{const t=[f.cod,f.nombre,...f.items.map(i=>{const m=mp(i.mpId);return m?m.nombre+" "+m.cod:""})].join(" ").toLowerCase();return ws.every(w=>t.includes(w))})}
+function foCount(){const n=foFilt().length,t=S.fos.length;return n===t?`${t} fórmulas`:`${n} de ${t} fórmulas`}
+function foCards(){const L=foFilt();if(S.fos.length&&!L.length)return `<div class="fcard" style="grid-column:1/-1;align-items:flex-start"><h3>Ninguna fórmula coincide</h3><span class="sub">Probá con otra palabra, el código (por ejemplo F-101) o el nombre de una materia prima.</span></div>`;
+ return `${L.map(f=>{const c=costoKg(f);const uso=S.pedidos.filter(p=>pUsaFo(p,f.id)).length;return `<div class="fcard">${presBadge("f:"+f.id)}<div><div class="code mono" style="font-size:12px;color:var(--muted)">${f.cod} · v${f.version} · ${f.items.length} comp. · ${uso} pedidos</div><h3>${esc(f.nombre)}</h3>${f.modo&&f.modo!=="pct"?`<div class="sub" style="margin-top:2px">Receta en ${f.modo==="g"?"gramos":"kilos"} · tanda de ${(f.modo==="g"?nf2:nf3).format(f.items.reduce((a,i)=>a+(+i.cant||0),0))} ${f.modo}</div>`:""}</div>${compBar(f)}
+ <div class="fstats"><div><b>${money(precioF(f))}</b>precio/kg</div><div><b>${money(costoTerm(f))}</b>costo/kg</div><div><b style="margin-bottom:2px">${gananciaChip(+f.ganancia||0)}</b>ganancia</div></div>
+ <div class="actions"><button class="btn sm" data-act="editFo" data-id="${f.id}">Ver y editar</button><button class="btn sm" data-act="calcLote" data-id="${f.id}">Calcular lote</button></div></div>`}).join("")||`<div class="fcard" style="grid-column:1/-1;align-items:flex-start"><h3>Todavía no hay fórmulas</h3><span class="sub">${S.mps.length?"Tocá <b>Nueva fórmula</b> para cargar la primera receta, o importá una desde Excel.":"Primero cargá las materias primas en <b>Stock</b>; después creá la primera fórmula acá."}</span>${S.mps.length?"":`<button class="btn sm" data-act="go" data-id="stock">Ir a Stock</button>`}</div>`}`}
+
+
 
 V.stock=()=>head("Materias primas y envases","Stock",ui.stockTab==="env"?`${isAdmin()?`<button class="btn" data-act="costos">${ico("recaudacion")}Actualizar precios</button>`:""}<button class="btn pri" data-act="envNew">${ico("plus")}Nuevo envase</button>`:`${isAdmin()?`<button class="btn" data-act="costos">${ico("recaudacion")}Actualizar costos</button>`:""}<button class="btn" data-act="newMp">${ico("plus")}Nueva materia prima</button><button class="btn pri" data-act="compra">${ico("cart")}Registrar compra</button>`)+
  `<div class="tabs"><button class="${ui.stockTab==="mp"?"on":""}" data-act="stockTab" data-id="mp">Materias primas</button><button class="${ui.stockTab==="env"?"on":""}" data-act="stockTab" data-id="env">Envases${bajoMinEnv().length?` <em class="pill" style="font-style:normal">${bajoMinEnv().length}</em>`:""}</button><button class="${ui.stockTab==="movs"?"on":""}" data-act="stockTab" data-id="movs">Movimientos</button></div>`+
@@ -1704,11 +1712,17 @@ const A={
  goClose:r=>{closeModal();location.hash===("#"+r)?render():location.hash=r},
  resetDo:()=>{{const k={users:S.users,log:S.log,recHash:S.recHash,recSalt:S.recSalt};S=seed();Object.assign(S,k)}logA("Restableció los datos de ejemplo","");save();ui.pedFiltro="todos";ui.stockF="todas";render();toast("Datos de ejemplo restablecidos")}
 };
+// bloqueo: si otra persona tiene abierto el pedido o la fórmula, no se abre en este equipo
+async function enUso(k,que){const n=await PRES.check(k);if(!n)return false;
+ modal(`${esc(n.split(" ")[0])} está trabajando en ${que}`,`<div class="callout warn pres-b"><span><b>${esc(n)}</b> tiene abierto ${que} en otro equipo. Para no pisarse, vas a poder abrirlo cuando termine y lo cierre.</span></div><p class="sub" style="margin-top:10px">El aviso se libera solo apenas la otra persona cierra la ventana (o como mucho en un minuto si se le cortó internet).</p>`,`<button class="btn pri" data-act="close">Entendido</button>`,{eyebrow:"En uso",nofocus:true});return true}
+["verPedido","advance","editPedido","delPedidoAsk"].forEach(k=>{const f=A[k];A[k]=async(id,el,e)=>{if(k==="verPedido"&&e?.target?.closest("[data-act='advance'],[data-act='editPedido'],[data-act='delPedidoAsk']"))return;e?.stopPropagation?.();if(await enUso("p:"+id,"este pedido"))return;f(id,el,e)}});
+{const f=A.editFo;A.editFo=async(id,el,e)=>{if(id&&await enUso("f:"+id,"esta fórmula"))return;f(id,el,e)}}
 document.addEventListener("click",e=>{if(document.body.classList.contains("nav-open")&&!e.target.closest(".nav,.nav-tg")){document.body.classList.remove("nav-open");$("#navTg")?.setAttribute("aria-expanded","false")}const el=e.target.closest("[data-act]");if(!el)return;const f=A[el.dataset.act];if(f)f(el.dataset.id,el,e)});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".pcard")){e.preventDefault();verPedido(e.target.dataset.id)}});
 document.addEventListener("input",e=>{
  if(e.target.id==="stockQ"){ui.stockQ=e.target.value;renderStockBody()}
  if(e.target.id==="facQ"){ui.facQ=e.target.value;renderFacBody()}
+ if(e.target.id==="foQ"){ui.foQ=e.target.value;const g=$("#foGrid");if(g)g.innerHTML=foCards();const c=$("#foCount");if(c)c.textContent=foCount()}
  if(e.target.id==="cliQ"){ui.cliQ=e.target.value;const b=$("#cliBody");if(b)b.innerHTML=cliRows()}
  if(e.target.id==="provQ"){ui.provQ=e.target.value;const b=$("#provBody");if(b)b.innerHTML=provRows()}
  if(e.target.classList.contains("fPct")){const it=fdraft.items[+e.target.dataset.i];if(fdraft.modo==="pct"){it.pct=parseNum(e.target.value);fdraft.pctDirty=true}else it.cant=parseNum(e.target.value);drawTotal()}
@@ -1931,8 +1945,9 @@ let presKey=null,presList=[],presT=null,presWas=null;
 const presDev=(()=>{try{let d=localStorage.getItem("lote-nube-dev");if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem("lote-nube-dev",d)}return d}catch(e){return Math.random().toString(36).slice(2,10)}})();
 PRES={
  on(k){if(presKey===k)return;presKey=k;clearTimeout(presT);presT=setTimeout(()=>presTick(true),150)},
- off(){if(!presKey)return;presKey=null;clearTimeout(presT);presT=setTimeout(()=>presTick(true),400)},
- who(k){const u=presList.find(x=>x.key===k);return u?u.nombre:null}
+ off(){if(!presKey)return;presKey=null;clearTimeout(presT);presT=setTimeout(()=>presTick(true),150)},
+ who(k){const u=presList.find(x=>x.key===k);return u?u.nombre:null},
+ async check(k){try{await presTick(true)}catch(e){}return this.who(k)}
 };
 async function presTick(force){
  if(!sesion||!sesion.token||document.visibilityState!=="visible")return;
