@@ -637,7 +637,10 @@ body.locked .app{visibility:hidden}
 .np-row{grid-template-columns:repeat(5,minmax(0,1fr)) 34px;grid-template-areas:"fo fo fo env env env" "kg un pk imp imp del" "note note note note note note"}
 .np-row .np-fo{grid-area:fo}.np-row .np-env{grid-area:env}.np-row .np-kg{grid-area:kg}.np-row .np-un{grid-area:un}.np-row .np-pk{grid-area:pk}.np-row .np-imp{grid-area:imp}.np-row .np-del{grid-area:del}.np-row .np-note{grid-area:note}
 .np-note:empty{display:none}
-.venc-av{margin-bottom:12px}.venc-l{display:flex;flex-direction:column;gap:4px;margin-top:6px}.venc-i{font-size:13px}
+.venc-av{margin-bottom:12px}
+.more-b{border:1px solid var(--line-2)!important;border-radius:8px;width:30px;height:30px;place-items:center;color:var(--fg)!important}.more-b[aria-expanded="true"]{background:var(--surface-2)}
+.amenu{position:fixed;z-index:80;min-width:190px;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;padding:6px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);display:flex;flex-direction:column}.amenu button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--fg)}.amenu button:hover,.amenu button:focus-visible{background:var(--surface-2)}.amenu button.danger{color:var(--crit)}
+.mp-acc .icon-btn,.env-acc .icon-btn{display:inline-grid;vertical-align:middle;margin-left:2px}.icon-btn.danger-i:hover{color:var(--crit)}.venc-l{display:flex;flex-direction:column;gap:4px;margin-top:6px}.venc-i{font-size:13px}
 .np-un[hidden]{display:none!important}
 .env-chk{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .pcard .env-l{font-size:12px;margin-top:-2px}
@@ -909,11 +912,15 @@ function consumirLotes(m,cant){const used=[];let r=cant;
  if(m.lotes)m.lotes=m.lotes.filter(l=>l.cant>1e-9);
  return used}
 // materias primas del pedido que tienen lotes vencidos (antes de producir) o que se usaron vencidas
-const mpVencPed=p=>{if(p.stockDescontado)return[];const t=todayISO();return needs(p).filter(n=>n.m).map(n=>({m:n.m,lotes:lotesVivos(n.m).filter(l=>l.vence&&l.vence<t)})).filter(x=>x.lotes.length)};
+const VENC_PED_DIAS=7; // avisa si un lote vence antes de la entrega o en los próximos 7 días
+const mpVencPed=(p,tipo="venc")=>{if(p.stockDescontado)return[];const t=todayISO();let lim=addDays(t,VENC_PED_DIAS);if(p.entrega&&p.entrega>lim)lim=p.entrega;
+ return needs(p).filter(n=>n.m).map(n=>({m:n.m,lotes:lotesVivos(n.m).filter(l=>l.vence&&(tipo==="venc"?l.vence<t:l.vence>=t&&l.vence<=lim))})).filter(x=>x.lotes.length)};
+const venceTxt=v=>{const d=daysBetween(todayISO(),v);return d===0?"vence hoy":d===1?"vence mañana":`vence el ${fdate(v)} (en ${d} días)`};
 const usoVencPed=p=>(p.trazas||[]).filter(x=>x.vencido);
-const vencPedChip=p=>{const a=mpVencPed(p),b=usoVencPed(p);if(!a.length&&!b.length)return"";const ms=a.length?a.map(x=>x.m.nombre):[...new Set(b.map(x=>mp(x.mpId)?.nombre||"—"))];return `<span class="chip crit" title="${esc(ms.join(", "))}">${a.length?`MP vencida · ${a.length}`:"Se usó MP vencida"}</span>`};
+const vencPedChip=p=>{const a=mpVencPed(p),b=usoVencPed(p);if(!a.length&&!b.length){const pv=mpVencPed(p,"pronto");return pv.length?`<span class="chip warn" title="${esc(pv.map(x=>x.m.nombre+" · "+venceTxt(x.lotes[0].vence)).join(", "))}">MP por vencer · ${pv.length}</span>`:""}const ms=a.length?a.map(x=>x.m.nombre):[...new Set(b.map(x=>mp(x.mpId)?.nombre||"—"))];return `<span class="chip crit" title="${esc(ms.join(", "))}">${a.length?`MP vencida · ${a.length}`:"Se usó MP vencida"}</span>`};
 const vencPedAviso=p=>{const a=mpVencPed(p),b=usoVencPed(p);
  if(a.length)return `<div class="callout crit venc-av"><span><b>Hay materia prima vencida para este pedido.</b> Al producir se usa primero el lote que vence antes, así que se tomaría el vencido. Revisalo y, si no sirve, descartá el lote en Stock antes de avanzar.<span class="venc-l">${a.map(x=>`<span class="venc-i"><b>${esc(x.m.nombre)}</b> · ${x.lotes.map(l=>`lote ${esc(l.lote||"s/n")} venció ${fdate(l.vence)} (${qu(x.m,l.cant)})`).join(" · ")} <button class="linkish" data-act="lotes" data-id="${x.m.id}">Ver lotes</button></span>`).join("")}</span></span></div>`;
+ {const pv=mpVencPed(p,"pronto");if(pv.length)return `<div class="callout warn venc-av"><span><b>Hay materia prima por vencer en este pedido.</b> Conviene producirlo antes de esa fecha o usar otro lote.<span class="venc-l">${pv.map(x=>`<span class="venc-i"><b>${esc(x.m.nombre)}</b> · ${x.lotes.map(l=>`lote ${esc(l.lote||"s/n")} ${venceTxt(l.vence)} (${qu(x.m,l.cant)})`).join(" · ")} <button class="linkish" data-act="lotes" data-id="${x.m.id}">Ver lotes</button></span>`).join("")}</span></span></div>`}
  if(b.length)return `<div class="callout warn venc-av"><span><b>En este pedido se usó materia prima vencida.</b><span class="venc-l">${b.map(x=>{const m=mp(x.mpId);return `<span class="venc-i"><b>${esc(m?.nombre||"—")}</b> · lote ${esc(x.lote||"s/n")}, venció ${fdate(x.vence)}</span>`}).join("")}</span></span></div>`;
  return""};
 const fechaCob=p=>(p.historial.find(h=>h.estado==="cobrada")||{}).fecha||"";
@@ -1076,7 +1083,7 @@ function drMovs(){
  const sym={ingreso:"+",egreso:"−",ajuste:"±"};
  return{tone:"tone-mov",eyebrow:"Stock",title:"Movimientos de stock",
   sum:`<span class="chip ok">${wk.filter(m=>m.tipo==="ingreso").length} ingresos</span><span class="chip crit">${wk.filter(m=>m.tipo==="egreso").length} egresos</span><span class="chip">${wk.filter(m=>m.tipo==="ajuste").length} ajustes · últimos 7 días</span>`,
-  body:Object.entries(groups).map(([ds,ms])=>`<div class="dr-sec"><span>${dl(ds)}</span><span>${ms.length}</span></div>${ms.map(mv=>{const m=mp(mv.mpId);return `<div class="dr-row" style="align-items:center;padding-block:11px"><span class="mvi ${mv.tipo}" aria-hidden="true">${sym[mv.tipo]||"·"}</span><div class="dr-main" style="gap:1px"><span class="t" style="white-space:nowrap">${esc(m?.nombre)}</span><span class="sub"><span class="mono">${m?.cod||""}</span> · ${esc(mv.ref)}</span></div><b class="num mono" style="color:${mv.cant<0?"var(--crit)":"var(--ok)"}">${mv.cant>0?"+":""}${qu(m,mv.cant)}</b></div>`}).join("")}`).join("")||`<div class="empty">Sin movimientos.</div>`,
+  body:Object.entries(groups).map(([ds,ms])=>`<div class="dr-sec"><span>${dl(ds)}</span><span>${ms.length}</span></div>${ms.map(mv=>{const m=mp(mv.mpId)||mpBorrada(mv.mpId);return `<div class="dr-row" style="align-items:center;padding-block:11px"><span class="mvi ${mv.tipo}" aria-hidden="true">${sym[mv.tipo]||"·"}</span><div class="dr-main" style="gap:1px"><span class="t" style="white-space:nowrap">${esc(m?.nombre)}</span><span class="sub"><span class="mono">${m?.cod||""}</span> · ${esc(mv.ref)}</span></div><b class="num mono" style="color:${mv.cant<0?"var(--crit)":"var(--ok)"}">${mv.cant>0?"+":""}${qu(m,mv.cant)}</b></div>`}).join("")}`).join("")||`<div class="empty">Sin movimientos.</div>`,
   foot:`<span class="sub">Mostrando los últimos ${list.length} movimientos.</span><button class="btn" data-act="drGo" data-id="movs">Ver historial completo</button>`};
 }
 function drawer(anim){
@@ -1120,13 +1127,13 @@ V.stock=()=>head("Materias primas y envases","Stock",ui.stockTab==="env"?`${isAd
  <div class="card"><div class="tw"><table><thead><tr><th>Código</th><th>Materia prima</th><th class="num">Stock</th><th class="num">Comprometido</th><th class="num">Disponible</th><th class="num">Mínimo</th><th>Nivel</th><th>Estado</th><th class="num">Costo</th><th></th></tr></thead><tbody id="stockBody"></tbody></table></div></div>
  <p class="sub" style="margin-top:10px"><b>Comprometido</b>: lo que van a consumir los pedidos que todavía no descontaron stock. <b>Disponible</b> = stock − comprometido. La línea vertical en el nivel marca el stock mínimo.</p>`
  :`<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Código</th><th>Materia prima</th><th>Tipo</th><th>Origen</th><th>Usuario</th><th class="num">Cantidad</th></tr></thead><tbody>
- ${S.movs.slice(0,120).map(mv=>{const m=mp(mv.mpId);return `<tr><td class="mono">${fdate(mv.fecha)}</td><td class="code">${m?.cod}</td><td>${esc(m?.nombre)}</td><td><span class="chip ${mv.tipo==="ingreso"?"ok":mv.tipo==="egreso"?"crit":""}">${mv.tipo[0].toUpperCase()+mv.tipo.slice(1)}</span></td><td class="muted">${esc(mv.ref)}</td><td class="muted">${esc(uName(mv.uid)||"—")}</td><td class="num mono">${mv.cant>0?"+":""}${qu(m,mv.cant)}</td></tr>`}).join("")}
+ ${S.movs.slice(0,120).map(mv=>{const m=mp(mv.mpId)||mpBorrada(mv.mpId);return `<tr><td class="mono">${fdate(mv.fecha)}</td><td class="code">${m?.cod}</td><td>${esc(m?.nombre)}</td><td><span class="chip ${mv.tipo==="ingreso"?"ok":mv.tipo==="egreso"?"crit":""}">${mv.tipo[0].toUpperCase()+mv.tipo.slice(1)}</span></td><td class="muted">${esc(mv.ref)}</td><td class="muted">${esc(uName(mv.uid)||"—")}</td><td class="num mono">${mv.cant>0?"+":""}${qu(m,mv.cant)}</td></tr>`}).join("")}
  </tbody></table></div></div>`);
 function renderStockBody(){
  const b=$("#stockBody");if(!b)return;
  const q=ui.stockQ.trim().toLowerCase();
  const rows=S.mps.filter(m=>(!q||m.nombre.toLowerCase().includes(q)||m.cod.toLowerCase().includes(q))&&(ui.stockF==="todas"||(ui.stockF==="bajo"&&m.stock<m.min)||(ui.stockF==="sin"&&m.stock<=0)||(ui.stockF==="venc"&&!!vencChip(m))));
- b.innerHTML=rows.map(m=>{const[s,l]=mpState(m);const c=comprometido(m.id);const disp=m.stock-c;return `<tr><td class="code">${m.cod}</td><td style="font-weight:600;min-width:200px">${esc(m.nombre)}${m.dens?`<div class="sub" style="font-weight:500">Líquido · ${nf3.format(m.dens)} kg/l</div>`:""}</td><td class="num">${qu(m,m.stock)}</td><td class="num muted">${c?qu(m,c):"—"}</td><td class="num" style="${disp<0?"color:var(--crit);font-weight:700":""}">${qu(m,disp)}</td><td class="num muted">${qu(m,m.min)}</td><td>${lvl(m)}</td><td><span class="chip ${s}">${l}</span>${vencChip(m)?" "+vencChip(m):""}</td><td class="num">${money(m.costo)}<span class="sub">\u00a0/${m.unidad||"kg"}</span></td><td class="num" style="white-space:nowrap"><button class="btn sm" data-act="compra" data-id="${m.id}">Ingreso</button> <button class="btn sm ghost" data-act="ajuste" data-id="${m.id}">Ajustar</button>${lotesVivos(m).length?` <button class="btn sm ghost" data-act="lotes" data-id="${m.id}">Lotes</button>`:""}</td></tr>`}).join("")||`<tr><td colspan="10" class="empty">${S.mps.length?"Ninguna materia prima coincide.":"Todavía no hay materias primas. Tocá <b>Nueva materia prima</b> para cargar la primera."}</td></tr>`;
+ b.innerHTML=rows.map(m=>{const[s,l]=mpState(m);const c=comprometido(m.id);const disp=m.stock-c;return `<tr><td class="code">${m.cod}</td><td style="font-weight:600;min-width:200px">${esc(m.nombre)}${m.dens?`<div class="sub" style="font-weight:500">Líquido · ${nf3.format(m.dens)} kg/l</div>`:""}</td><td class="num">${qu(m,m.stock)}</td><td class="num muted">${c?qu(m,c):"—"}</td><td class="num" style="${disp<0?"color:var(--crit);font-weight:700":""}">${qu(m,disp)}</td><td class="num muted">${qu(m,m.min)}</td><td>${lvl(m)}</td><td><span class="chip ${s}">${l}</span>${vencChip(m)?" "+vencChip(m):""}</td><td class="num">${money(m.costo)}<span class="sub">\u00a0/${m.unidad||"kg"}</span></td><td class="num mp-acc" style="white-space:nowrap"><button class="btn sm" data-act="compra" data-id="${m.id}">Ingreso</button> <button class="icon-btn more-b" data-act="mpMenu" data-id="${m.id}" aria-label="Más acciones para ${esc(m.nombre)}" title="Ajustar, lotes, editar, eliminar" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></td></tr>`}).join("")||`<tr><td colspan="10" class="empty">${S.mps.length?"Ninguna materia prima coincide.":"Todavía no hay materias primas. Tocá <b>Nueva materia prima</b> para cargar la primera."}</td></tr>`;
 }
 
 const buscaTool=(id,ph,val)=>`<div class="toolbar"><label class="search">${ico("search")}<input id="${id}" type="search" placeholder="${ph}" value="${esc(val||"")}" aria-label="${ph}"></label></div>`;
@@ -1377,7 +1384,7 @@ function newPedido(editId){
  <div class="np-foot"><button class="btn sm" data-act="npAdd">${ico("plus")}Agregar otro producto</button><div class="np-tot" id="npTot"></div></div></div>
  <div id="npCheck"></div>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="savePedido" data-id="${P?P.id:""}">${P?"Guardar cambios":"Crear nota de pedido"}</button>`,{wide:true,eyebrow:P?`${esc(cli(P.clienteId).nombre)} · se puede editar hasta que pase a formulación`:"Paso 1 del circuito"});
  if(P)PRES.on("p:"+P.id);
- const R=$("#npRows");
+ const R=$("#npRows");$("#npEnt")?.addEventListener("change",npUpd);
  const sinc=(r,de)=>{const e=env(r.querySelector(".npEnv").value);if(!e)return;const k=r.querySelector(".npKg"),u=r.querySelector(".npUn");if(de==="un"){const n=Math.max(0,Math.round(parseNum(u.value)));if(n>0)k.value=n*e.cap}else{const kg=parseNum(k.value);u.value=kg>0?Math.ceil(kg/e.cap-1e-9):""}};
  R.addEventListener("change",e=>{const r=e.target.closest(".np-row");if(e.target.classList.contains("npFo")){delete r.querySelector(".npPk").dataset.touched;npUpd()}if(e.target.classList.contains("npEnv")){sinc(r,"kg");npUpd()}});
  R.addEventListener("input",e=>{const r=e.target.closest(".np-row");if(e.target.classList.contains("npPk"))e.target.dataset.touched=1;if(e.target.classList.contains("npKg"))sinc(r,"kg");if(e.target.classList.contains("npUn"))sinc(r,"un");if(e.target.matches(".npKg,.npPk,.npUn"))npUpd()});
@@ -1403,7 +1410,7 @@ function npUpd(){
  const its=npRead().filter(i=>i.kg>0);const kgT=its.reduce((a,i)=>a+i.kg,0),tot=its.reduce((a,i)=>a+itImp({...i,precioKg:i.precioKg||0}),0),cmp=its.reduce((a,i)=>a+costoKg(fo(i.formulaId))*i.kg,0);
  const eu=envUsos({items:its}).map(([id,u])=>{const e=env(id);return{e,u,falta:e?u>e.stock:false}});
  $("#npTot").innerHTML=its.length?`<div class="np-tot-l"><small>Total del pedido</small><span>${its.length} ${its.length===1?"producto":"productos"} · ${nf0.format(kgT)} kg${S.cfg.conIva?" · + IVA":""}</span></div><b>${money(tot)}</b>`:"";
- $("#npCheck").innerHTML=kgT>0?`${vencPedAviso({items:its,kg:kgT})}<div><h2 style="font-size:14px;margin-bottom:8px">Disponibilidad de materias primas · costo estimado ${money(cmp)}</h2>${needsSummary({items:its,kg:kgT})}${eu.length?`<div class="env-chk">${eu.map(x=>`<span class="chip ${x.falta?"crit":"ok"}">${esc(x.e?.nombre||"Envase")}: ${nf0.format(x.u)} u · stock ${nf0.format(x.e?.stock||0)}${x.falta?" · faltan "+nf0.format(x.u-(x.e?.stock||0)):""}</span>`).join("")}</div>`:""}</div>`:"";
+ $("#npCheck").innerHTML=kgT>0?`${vencPedAviso({items:its,kg:kgT,entrega:$("#npEnt")?.value})}<div><h2 style="font-size:14px;margin-bottom:8px">Disponibilidad de materias primas · costo estimado ${money(cmp)}</h2>${needsSummary({items:its,kg:kgT})}${eu.length?`<div class="env-chk">${eu.map(x=>`<span class="chip ${x.falta?"crit":"ok"}">${esc(x.e?.nombre||"Envase")}: ${nf0.format(x.u)} u · stock ${nf0.format(x.e?.stock||0)}${x.falta?" · faltan "+nf0.format(x.u-(x.e?.stock||0)):""}</span>`).join("")}</div>`:""}</div>`:"";
 }
 function savePedido(editId){
  const its=npRead();
@@ -1512,7 +1519,7 @@ function calcLote(id){
 /* stock */
 function envView(){const es=S.envs||[];
  return `<div class="card"><div class="tw"><table><thead><tr><th>Envase</th><th class="num">Capacidad</th><th class="num">Stock</th><th class="num">Comprometido</th><th class="num">Mínimo</th><th>Estado</th><th class="num">Precio al cliente</th><th></th></tr></thead><tbody>
- ${es.map(e=>{const[st,l]=envState(e);const c=envComp(e.id);return `<tr><td style="font-weight:600">${esc(e.nombre)}</td><td class="num">${nf2.format(e.cap)} kg</td><td class="num">${nf0.format(e.stock)} u</td><td class="num muted">${c?nf0.format(c)+" u":"—"}</td><td class="num muted">${nf0.format(e.min)} u</td><td><span class="chip ${st}">${l}</span></td><td class="num">${money(e.precio)}</td><td class="num" style="white-space:nowrap"><button class="btn sm" data-act="envIng" data-id="${e.id}">Ingreso</button> <button class="btn sm ghost" data-act="envEdit" data-id="${e.id}">Editar</button></td></tr>`}).join("")||`<tr><td colspan="8" class="empty">Todavía no hay envases. Tocá <b>Nuevo envase</b> para cargar las presentaciones que usan (por ejemplo, bidón de 5 kg).</td></tr>`}
+ ${es.map(e=>{const[st,l]=envState(e);const c=envComp(e.id);return `<tr><td style="font-weight:600">${esc(e.nombre)}</td><td class="num">${nf2.format(e.cap)} kg</td><td class="num">${nf0.format(e.stock)} u</td><td class="num muted">${c?nf0.format(c)+" u":"—"}</td><td class="num muted">${nf0.format(e.min)} u</td><td><span class="chip ${st}">${l}</span></td><td class="num">${money(e.precio)}</td><td class="num env-acc" style="white-space:nowrap"><button class="btn sm" data-act="envIng" data-id="${e.id}">Ingreso</button> <button class="icon-btn" data-act="envEdit" data-id="${e.id}" aria-label="Editar ${esc(e.nombre)}" title="Editar">${ico("edit")}</button>${S.pedidos.some(p=>pIt(p).some(i=>i.envId===e.id))?"":`<button class="icon-btn danger-i" data-act="envDel" data-id="${e.id}" aria-label="Eliminar ${esc(e.nombre)}" title="Eliminar">${ico("del")}</button>`}</td></tr>`}).join("")||`<tr><td colspan="8" class="empty">Todavía no hay envases. Tocá <b>Nuevo envase</b> para cargar las presentaciones que usan (por ejemplo, bidón de 5 kg).</td></tr>`}
  </tbody></table></div></div>
  <p class="sub" style="margin-top:10px">En cada nota de pedido se elige el envase de cada producto: las unidades se calculan solas y el precio del envase se suma al total. Al aprobar el lote se descuentan junto con las materias primas.</p>`}
 function envModal(id){const e=id?env(id):{nombre:"",cap:5,stock:0,min:0,precio:0};const usado=id&&S.pedidos.some(p=>pIt(p).some(i=>i.envId===id));
@@ -1587,6 +1594,36 @@ function ajuste(id){
  modal("Ajustar stock",`<div class="fields"><label class="f">Stock contado (${m.unidad||"kg"})<input type="number" id="ajKg" value="${m.stock}" step="0.01"></label><label class="f">Stock mínimo (${m.unidad||"kg"})<input type="number" id="ajMin" value="${m.min}"></label>${esLiq(m.unidad)?`<label class="f full">Densidad (kg por litro)<input type="number" id="ajDens" value="${m.dens||1}" step="0.001" min="0.01"></label>`:""}<label class="f full">Motivo<input id="ajMot" value="Recuento de inventario"></label></div>`,
  `<button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="saveAjuste" data-id="${id}">Guardar ajuste</button>`,{eyebrow:`${m.cod} · ${esc(m.nombre)}`});
 }
+const mpBorrada=id=>({id,cod:"—",nombre:"(materia prima eliminada)",unidad:"kg",stock:0,min:0,costo:0});
+function editMp(id){const m=mp(id),liq=esLiq(m.unidad),U=m.unidad;
+ modal("Editar materia prima",`<div class="fields"><label class="f">Código<input id="emCod" value="${esc(m.cod)}"></label><label class="f">Nombre<input id="emNom" value="${esc(m.nombre)}"></label>
+ <label class="f">Unidad<input value="${esc((UNIDADES.find(u=>u[0]===m.unidad)||[0,m.unidad])[1])}" disabled title="La unidad no se cambia porque ya hay stock y fórmulas calculadas con ella"></label>
+ ${liq?`<label class="f">Densidad (kg por litro)<input type="number" id="emDens" value="${m.dens||1}" step="0.001" min="0.01"></label>`:""}
+ <label class="f"><span>Stock mínimo (${U})</span><input type="number" id="emMin" value="${m.min}"></label><label class="f"><span>Costo por ${U}</span><input type="number" id="emCosto" value="${m.costo}"></label>
+ <label class="f full">Proveedor habitual<select id="emProv">${S.proveedores.map(p=>`<option value="${p.id}" ${p.id===m.provId?"selected":""}>${esc(p.nombre)}</option>`).join("")}</select></label></div>
+ <div class="callout info"><span>El stock no se cambia acá: para corregirlo usá <b>Ajustar</b>, así queda registrado el movimiento.</span></div>`,
+ `<button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="saveEditMp" data-id="${id}">Guardar cambios</button>`,{eyebrow:`${m.cod} · stock ${qu(m,m.stock)}`})}
+function saveEditMp(id){const m=mp(id),n=$("#emNom").value.trim();if(!n){toast("Poné un nombre");return}
+ const d={cod:$("#emCod").value.trim()||m.cod,nombre:n,min:parseNum($("#emMin").value),costo:parseNum($("#emCosto").value),provId:$("#emProv").value};
+ if($("#emDens")){const v=parseNum($("#emDens").value);if(!(v>0)){toast("Poné la densidad en kg por litro");return}d.dens=v}
+ if(d.cod!==m.cod&&S.mps.some(x=>x.id!==id&&x.cod===d.cod)){toast("Ya existe otra materia prima con ese código");return}
+ const cambios=Object.keys(d).filter(k=>String(d[k])!==String(m[k]));Object.assign(m,d);
+ logA("Editó la materia prima "+m.cod,cambios.length?cambios.join(", "):"sin cambios");save();closeModal();render();toast(`${m.nombre} actualizada`)}
+function delMpAsk(id){const m=mp(id),fs=S.fos.filter(f=>f.items.some(i=>i.mpId===id));
+ if(fs.length)return modal("No se puede eliminar",`<div class="callout warn"><span><b>${esc(m.nombre)}</b> está en ${fs.length} ${fs.length===1?"fórmula":"fórmulas"}. Sacala de las fórmulas primero.</span></div><ul class="sub" style="margin:10px 0 0;padding-left:18px">${fs.map(f=>`<li>${f.cod} · ${esc(f.nombre)}</li>`).join("")}</ul>`,`<button class="btn pri" data-act="close">Entendido</button>`,{eyebrow:m.cod});
+ modal("Eliminar materia prima",`<p>Vas a eliminar <b>${esc(m.nombre)}</b> (${m.cod}).</p>${m.stock>0?`<div class="callout warn" style="margin-top:10px"><span>Todavía tiene <b>${qu(m,m.stock)}</b> en stock. Se pierde ese stock del sistema.</span></div>`:""}<p class="sub" style="margin-top:10px">Los movimientos y compras viejas quedan en el historial como "materia prima eliminada".</p>`,
+ `<button class="btn" data-act="close">Cancelar</button><button class="btn danger" data-act="delMp" data-id="${id}">${ico("del")}Eliminar</button>`,{eyebrow:m.cod})}
+function delMp(id){const m=mp(id);S.mps=S.mps.filter(x=>x.id!==id);logA("Eliminó la materia prima "+m.cod,m.nombre+(m.stock>0?` · tenía ${qu(m,m.stock)}`:""));save();closeModal();render();toast(`${m.nombre} eliminada`)}
+/* menú de acciones (⋯) */
+function openMenu(btn,items){closeMenu();const r=btn.getBoundingClientRect();const d=document.createElement("div");d.className="amenu";d.id="amenu";d.setAttribute("role","menu");
+ d.innerHTML=items.map(([act,id,label,cls])=>`<button role="menuitem" class="${cls||""}" data-act="${act}" data-id="${id}">${label}</button>`).join("");document.body.appendChild(d);
+ const w=d.offsetWidth,h=d.offsetHeight;let x=r.right-w,y=r.bottom+4;if(y+h>innerHeight-8)y=r.top-h-4;d.style.left=Math.max(8,x)+"px";d.style.top=Math.max(8,y)+"px";btn.setAttribute("aria-expanded","true");menuT=Date.now();d.querySelector("button")?.focus({preventScroll:true})}
+function closeMenu(){const d=document.getElementById("amenu");if(d){d.remove();document.querySelectorAll('[aria-expanded="true"].more-b').forEach(b=>b.setAttribute("aria-expanded","false"))}}
+document.addEventListener("click",e=>{if(!e.target.closest(".more-b"))setTimeout(closeMenu,0)},true);
+let menuT=0;window.addEventListener("scroll",()=>{if(Date.now()-menuT>300)closeMenu()},true);window.addEventListener("resize",closeMenu);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
+function mpMenu(id,btn){if(document.getElementById("amenu")){closeMenu();return}const m=mp(id);
+ openMenu(btn,[["ajuste",id,"Ajustar stock"],...(lotesVivos(m).length?[["lotes",id,`Ver lotes (${lotesVivos(m).length})`]]:[]),...(isAdmin()?[["editMp",id,"Editar datos"],["delMpAsk",id,"Eliminar","danger"]]:[])])}
 function newMp(){
  modal("Nueva materia prima",`<div class="fields"><label class="f">Código<input id="nmCod" value="MP-${pad(S.mps.length+1,3)}"></label><label class="f">Nombre<input id="nmNom"></label>
  <label class="f">Unidad de stock y compra<select id="nmU">${UNIDADES.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select></label>
@@ -1613,7 +1650,7 @@ function ctaCli(id){
 }
 function ctaProv(id){
  const p=prov(id);const rows=[];
- S.compras.filter(c=>c.provId===id).forEach(c=>rows.push({f:c.fecha,d:`Compra ${c.nro}`,s:`${qu(mp(c.mpId),c.kg)} ${mp(c.mpId).nombre}`,cargo:c.kg*c.costo,pago:0}));
+ S.compras.filter(c=>c.provId===id).forEach(c=>rows.push({f:c.fecha,d:`Compra ${c.nro}`,s:`${qu(mp(c.mpId),c.kg)} ${(mp(c.mpId)||mpBorrada(c.mpId)).nombre}`,cargo:c.kg*c.costo,pago:0}));
  S.pagos.filter(x=>x.provId===id).forEach(x=>rows.push({f:x.fecha,d:"Pago · "+x.medio,s:"",cargo:0,pago:x.monto}));
  rows.sort((a,b)=>a.f.localeCompare(b.f));let s=0;
  modal(esc(p.nombre),`<div class="tw" style="border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Compra</th><th class="num">Pago</th><th class="num">Saldo</th></tr></thead><tbody>
@@ -1691,7 +1728,7 @@ const A={
  compra:id=>compra(id||null), saveCompra:saveCompra,
  ajuste:ajuste,
  saveAjuste:id=>{const m=mp(id);if($("#ajDens")){const dd=parseNum($("#ajDens").value);if(dd>0)m.dens=dd}const nv=parseNum($("#ajKg").value);const d=nv-m.stock;m.min=parseNum($("#ajMin").value);if(Math.abs(d)>1e-6){m.stock=nv;{const L=lotesVivos(m).sort((a,b)=>(a.vence||"9999").localeCompare(b.vence||"9999"));let sob=L.reduce((a,l)=>a+l.cant,0)-nv;for(const l of L){if(sob<=1e-9)break;const u=Math.min(l.cant,sob);l.cant=+(l.cant-u).toFixed(4);sob-=u}if(m.lotes)m.lotes=m.lotes.filter(l=>l.cant>1e-9)}S.movs.unshift({id:uid(),fecha:todayISO(),mpId:id,tipo:"ajuste",cant:d,ref:$("#ajMot").value||"Ajuste",uid:me()?.id});logA("Ajustó el stock de "+m.nombre,`${d>0?"+":""}${qu(m,d)} · ${$("#ajMot").value||"Ajuste"}`)}save();closeModal();render();toast("Stock actualizado")},
- newMp:newMp,
+ newMp:newMp, mpMenu:(id,el,e)=>{e?.stopPropagation?.();mpMenu(id,el)}, editMp:id=>editMp(id), saveEditMp:id=>saveEditMp(id), delMpAsk:id=>delMpAsk(id), delMp:id=>delMp(id),
  saveMp:()=>{const n=$("#nmNom").value.trim();if(!n){toast("Poné un nombre");return}const u=$("#nmU").value;const dens=esLiq(u)?parseNum($("#nmDens").value):0;if(esLiq(u)&&!(dens>0)){toast("Poné la densidad en kg por litro");return}const m={id:uid(),cod:$("#nmCod").value.trim(),nombre:n,unidad:u,...(dens?{dens}:{}),stock:parseNum($("#nmStock").value),min:parseNum($("#nmMin").value),costo:parseNum($("#nmCosto").value),provId:$("#nmProv").value};S.mps.push(m);logA("Cargó la materia prima "+m.cod,m.nombre);if(m.stock)S.movs.unshift({id:uid(),fecha:todayISO(),mpId:m.id,tipo:"ajuste",cant:m.stock,ref:"Stock inicial"});save();closeModal();render();toast(`${n} creada`)},
  ctaCli:ctaCli, ctaProv:ctaProv, pagoProv:pagoProv,
  savePago:id=>{const m=parseNum($("#pgMonto").value);if(!(m>0)){toast("Ingresá un monto");return}S.pagos.push({id:uid(),provId:id,monto:m,fecha:$("#pgFecha").value||todayISO(),medio:$("#pgMedio").value,uid:me()?.id});logA("Registró un pago a proveedor",`${money(m)} · ${prov(id).nombre}`);save();closeModal();render();toast(`Pago de ${money(m)} registrado`)},
