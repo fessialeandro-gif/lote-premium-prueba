@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 
 export const config = { path: "/api/*" };
 
-const COLS = ["mps", "fos", "clientes", "proveedores", "pedidos", "cobros", "compras", "pagos", "movs", "users", "log", "ajustes"];
+const COLS = ["mps", "fos", "clientes", "proveedores", "pedidos", "cobros", "compras", "pagos", "movs", "envs", "users", "log", "ajustes"];
 const LOG_MAX = 4000;
 const TOKEN_DAYS = 30;
 const PRIVATE_USER_FIELDS = ["hash", "salt"];

@@ -4,7 +4,7 @@ import { getStore } from "@netlify/blobs";
 
 export const config = { schedule: "@daily" };
 
-const COLS = ["mps", "fos", "clientes", "proveedores", "pedidos", "cobros", "compras", "pagos", "movs", "users", "log", "ajustes"];
+const COLS = ["mps", "fos", "clientes", "proveedores", "pedidos", "cobros", "compras", "pagos", "movs", "envs", "users", "log", "ajustes"];
 const KEEP = 30;
 
 export default async () => {
