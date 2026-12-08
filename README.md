@@ -69,7 +69,7 @@ git push -u origin main
 1. Abrí la dirección. Vas a ver **Creá el usuario administrador**.
 2. Guardá el **código de recuperación**: sirve si el administrador se olvida la contraseña.
 3. Desde **Usuarios** creás a los operadores, cada uno con su usuario y contraseña.
-4. En el celular: abrí la dirección en Chrome (Android) o Safari (iPhone) y elegí **Agregar a pantalla de inicio**. Queda como una app más.
+4. Para instalarlo como app en la compu o el celular, tocá el ícono de **descarga** que está al lado de tu nombre: en Chrome, Edge y Android instala con un clic; en Safari y iPhone muestra los pasos.
 
 ## 4. Pasar los datos del cliente desde la versión común
 
