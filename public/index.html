@@ -226,7 +226,7 @@ td .code,td.code{font-family:var(--f-mono);font-size:12px;color:var(--muted);whi
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fields .full{grid-column:1/-1}
 label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}
-label.f input,label.f select,label.f textarea,.frow input,.frow select{background:var(--bg);border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;color:var(--fg);font-weight:500;font-size:13.5px;width:100%;min-width:0}
+label.f input,label.f select,label.f textarea,.frow input,.frow select{min-height:38px;background:var(--bg);border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;color:var(--fg);font-weight:500;font-size:13.5px;width:100%;min-width:0}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 textarea{font-family:var(--f-mono);font-size:12.5px;min-height:110px;resize:vertical}
 .radio{display:flex;flex-direction:column;gap:8px}
@@ -1259,8 +1259,12 @@ V.ajustes=()=>head("Configuración","Ajustes")+
  <label class="full" style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer"><input type="checkbox" id="cfgConIva" ${S.cfg.conIva?"checked":""} style="margin-top:3px;accent-color:var(--accent)"><span><b style="display:block;font-size:13.5px">Trabajar con IVA</b><span class="sub">Apagado: los precios y totales van sin IVA. Encendido: se suma la alícuota a pedidos y facturas.</span></span></label>
  <label class="f">Alícuota de IVA (%)<input type="number" id="cfgIva" value="${S.cfg.iva}" min="0" step="0.5"></label>
  <label class="f">Plazo de cobro (días)<input type="number" id="cfgVenc" value="${S.cfg.venc}" min="0"></label>
- <label class="f">Aviso de vencimiento de materia prima<select id="cfgVencAv">${VENC_OPC.map(d=>`<option value="${d}" ${vencDias()===d?"selected":""}>${d} días antes</option>`).join("")}</select></label>
  <div class="full"><button class="btn pri" data-act="saveCfg">Guardar parámetros</button></div>
+ </div></div>
+ <div class="card"><div class="card-h"><h2>Vencimientos de materia prima</h2><span class="sub">Lotes cargados en las compras</span></div><div class="card-b fields">
+ <label class="f">Avisar cuando falten<select id="cfgVencAv">${VENC_OPC.map(d=>`<option value="${d}" ${vencDias()===d?"selected":""}>${d} días o menos</option>`).join("")}</select></label>
+ <p class="sub full" style="margin:0">El aviso aparece en el Panel, en Stock (filtro «Vencidas o por vencer») y al armar un pedido que use ese lote.</p>
+ <div class="full"><button class="btn pri" data-act="saveVencAv">Guardar aviso</button></div>
  </div></div>
  <div class="card"><div class="card-h"><h2>Datos de la empresa</h2><span class="sub">Salen en el remito</span></div><div class="card-b fields">
  <label class="f full">Nombre que se muestra en el sistema<input id="emMarca" value="${esc((S.cfg.empresa||{}).marca||"")}" placeholder="Ej.: Química Roma"><span class="sub" style="font-weight:500">Aparece en el menú, en la pantalla de ingreso y en la pestaña del navegador. Si lo dejás vacío se usa la razón social.</span></label>
@@ -1750,7 +1754,8 @@ const A={
   save();closeModal();render()},
  editCli:(id,el,e)=>{e.stopPropagation();simpleEntity("cli",id)},
  editProv:(id,el,e)=>{e.stopPropagation();simpleEntity("prov",id)},
- saveCfg:()=>{S.cfg.conIva=$("#cfgConIva").checked;S.cfg.iva=parseNum($("#cfgIva").value);S.cfg.venc=parseNum($("#cfgVenc").value);S.cfg.vencAviso=+$("#cfgVencAv").value||30;logA("Cambió los parámetros",`IVA ${S.cfg.conIva?"activado":"desactivado"} · plazo de cobro ${S.cfg.venc} días · aviso de vencimiento ${S.cfg.vencAviso} días antes`);save();render();toast("Parámetros guardados")},
+ saveCfg:()=>{S.cfg.conIva=$("#cfgConIva").checked;S.cfg.iva=parseNum($("#cfgIva").value);S.cfg.venc=parseNum($("#cfgVenc").value);logA("Cambió los parámetros",`IVA ${S.cfg.conIva?"activado":"desactivado"} · plazo de cobro ${S.cfg.venc} días`);save();render();toast("Parámetros guardados")},
+ saveVencAv:()=>{S.cfg.vencAviso=+$("#cfgVencAv").value||30;logA("Cambió el aviso de vencimiento",`${S.cfg.vencAviso} días antes`);save();render();toast(`Aviso de vencimiento: ${S.cfg.vencAviso} días antes`)},
  resetAsk:()=>{$("#resetBox").innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub">¿Seguro?</span><button class="btn danger" data-act="resetDo">Sí, restablecer</button><button class="btn ghost" data-act="resetNo">No</button></div>'},
  drawer:k=>{ui.drawer=k;drawer(true)},
  drClose:()=>{ui.drawer=null;drawer()},
