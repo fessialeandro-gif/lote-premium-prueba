@@ -2004,8 +2004,15 @@ let needRender=false;
 const busyUI=()=>$("#modalRoot").innerHTML||$("#modal2Root").innerHTML||$("#tourRoot").innerHTML||document.body.classList.contains("locked")||(document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.closest("#main"));
 function softRender(){if(busyUI()){needRender=true;return}needRender=false;render();renderWho()}
 setInterval(()=>{if(needRender&&!busyUI()){needRender=false;render();renderWho()}},1500);
-setInterval(()=>{if(sesion&&document.visibilityState==="visible")syncNow()},60000);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&sesion&&Date.now()-syLast>15000)syncNow()});
+/* ritmo de consulta: 60 s mientras se usa, 3 min si nadie toca nada */
+const IDLE_MS=180000;let lastAct=Date.now(),lastPoll=Date.now();
+const isIdle=()=>Date.now()-lastAct>IDLE_MS;
+const pollEvery=()=>isIdle()?180000:60000;
+function actividad(){const wasIdle=isIdle();lastAct=Date.now();
+ if(wasIdle&&sesion&&document.visibilityState==="visible"&&Date.now()-lastPoll>15000){lastPoll=Date.now();syncNow();presTick(false)}}
+["pointerdown","keydown","wheel","touchstart"].forEach(ev=>document.addEventListener(ev,actividad,{passive:true,capture:true}));
+setInterval(()=>{if(!sesion||document.visibilityState!=="visible")return;if(Date.now()-lastPoll>=pollEvery()){lastPoll=Date.now();syncNow()}},10000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){lastAct=Date.now();if(sesion&&Date.now()-syLast>15000){lastPoll=Date.now();syncNow()}}});
 window.addEventListener("online",()=>{if(sesion)syncNow()});
 window.addEventListener("beforeunload",e=>{if(sesion&&syState!=="ok"&&diff()){e.preventDefault();e.returnValue=""}});
 function expired(){sesion=null;saveSesion();tourEnd();closeModal();ui.drawer=null;drawer();showAuth();toast("Tu sesión venció o tu usuario fue desactivado. Ingresá de nuevo")}
@@ -2026,7 +2033,7 @@ async function presTick(force){
  presWas=presKey;
  try{const j=await api("presence",{key:presKey,dev:presDev});const old=JSON.stringify(presList);presList=j.list||[];if(JSON.stringify(presList)!==old&&(r==="pedidos"||r==="formulas"))softRender()}catch(e){}
 }
-setInterval(()=>presTick(false),20000);
+let lastPres=0;setInterval(()=>{if(presKey||!isIdle()||Date.now()-lastPres>=180000){lastPres=Date.now();presTick(false)}},20000);
 window.addEventListener("hashchange",()=>{const r=location.hash.slice(1);if(r==="pedidos"||r==="formulas")presTick(true)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")presTick(false)});
 

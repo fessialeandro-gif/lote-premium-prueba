@@ -24,7 +24,7 @@ dev/                       para probar en tu Mac (no se publica)
   - verde: guardado;
   - amarillo: guardando;
   - rojo: sin internet. Se puede seguir trabajando y los cambios se suben solos cuando vuelve la conexión.
-- **Actualización.** Cada equipo trae lo nuevo de los demás cada 60 segundos, mientras la ventana está a la vista. También lo hace al volver a la pestaña.
+- **Actualización.** Cada equipo trae lo nuevo de los demás cada 60 segundos mientras se usa. Si nadie toca nada durante 3 minutos, pasa a consultar cada 3 minutos para ahorrar créditos. Apenas alguien toca la pantalla o vuelve a la pestaña, trae lo nuevo al instante y vuelve al ritmo de 60 segundos. Con la ventana minimizada no consulta.
 - **Dos equipos a la vez.** Si dos equipos cargan un pedido con el mismo número, el servidor le da el número siguiente a uno de los dos. Así nunca se repiten pedidos, remitos, facturas ni compras.
 - **Copias.** Todas las noches se guarda una copia completa, y se conservan los últimos 30 días. Se descargan desde **Ajustes → Ver copias automáticas**.
 - **Pruebas.** Las versiones de prueba (branch deploys) usan otros datos ("lote-prueba"). Probar nunca toca los datos del cliente.
@@ -110,7 +110,7 @@ npm run test:api   # pruebas del servidor (con npm run dev corriendo en otra ven
 
 ## Consumo estimado (plan gratis, 300 créditos por mes)
 
-Cada equipo con la ventana abierta consulta cada 60 segundos, y solo baja lo que cambió.
+Cada equipo en uso consulta cada 60 segundos (cada 3 minutos si está quieto), y solo baja lo que cambió.
 
 Para una planta con 3 o 4 equipos trabajando en horario laboral, más algunas publicaciones por mes, el gasto queda muy por debajo del límite.
 
