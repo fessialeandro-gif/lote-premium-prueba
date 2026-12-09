@@ -902,11 +902,12 @@ const diasAtraso=p=>stIdx(p.estado)<stIdx("remitida")&&p.entrega?daysBetween(p.e
 const atrasados=()=>S.pedidos.filter(p=>(diasAtraso(p)??-1)>0).sort((a,b)=>a.entrega.localeCompare(b.entrega));
 const entregaChip=p=>{const d=diasAtraso(p);if(d==null)return"";if(d>0)return `<span class="chip crit">Atrasado ${d} ${d===1?"día":"días"}</span>`;if(d===0)return '<span class="chip warn">Se entrega hoy</span>';if(d===-1)return '<span class="chip">Se entrega mañana</span>';return""};
 // lotes de materia prima: m.lotes=[{id,lote,vence,cant,fecha}]; lo que no tiene lote es "sin lote"
-const VENC_DIAS=30;
+const VENC_OPC=[30,60,90,120];
+const vencDias=()=>VENC_OPC.includes(+(S&&S.cfg&&S.cfg.vencAviso))?+S.cfg.vencAviso:30;
 const lotesVivos=m=>(m.lotes||[]).filter(l=>l.cant>1e-9);
-const lotesVenc=()=>{const t=todayISO(),lim=addDays(t,VENC_DIAS);const out=[];S.mps.forEach(m=>lotesVivos(m).forEach(l=>{if(l.vence&&l.vence<=lim)out.push({m,l,dias:daysBetween(t,l.vence)})}));return out.sort((a,b)=>a.l.vence.localeCompare(b.l.vence))};
+const lotesVenc=()=>{const t=todayISO(),lim=addDays(t,vencDias());const out=[];S.mps.forEach(m=>lotesVivos(m).forEach(l=>{if(l.vence&&l.vence<=lim)out.push({m,l,dias:daysBetween(t,l.vence)})}));return out.sort((a,b)=>a.l.vence.localeCompare(b.l.vence))};
 const proxVence=m=>lotesVivos(m).filter(l=>l.vence).sort((a,b)=>a.vence.localeCompare(b.vence))[0];
-const vencChip=m=>{const l=proxVence(m);if(!l)return"";const d=daysBetween(todayISO(),l.vence);return d<0?`<span class="chip crit" title="Lote ${esc(l.lote||"s/n")}">Vencido</span>`:d<=VENC_DIAS?`<span class="chip warn" title="Lote ${esc(l.lote||"s/n")}">Vence ${fdate(l.vence)}</span>`:""};
+const vencChip=m=>{const l=proxVence(m);if(!l)return"";const d=daysBetween(todayISO(),l.vence);return d<0?`<span class="chip crit" title="Lote ${esc(l.lote||"s/n")}">Vencido</span>`:d<=vencDias()?`<span class="chip warn" title="Lote ${esc(l.lote||"s/n")}">Vence ${fdate(l.vence)}</span>`:""};
 // consume primero lo que vence antes; lo que no tiene lote va último
 function consumirLotes(m,cant){const used=[];let r=cant;
  const L=lotesVivos(m).sort((a,b)=>(a.vence||"9999").localeCompare(b.vence||"9999"));
@@ -1043,7 +1044,7 @@ V.panel=()=>{
  <div class="sumgrid">
   <button class="sumcard tone-warn" data-act="drawer" data-id="stock"><div class="top"><h3>Reponer pronto</h3><span class="ic">${ico("stock")}</span></div><div class="big">${bm.length+bajoMinEnv().length}<small>${bm.length+bajoMinEnv().length===1?"ítem":"ítems"}</small></div><div class="sub">${bm.length||bajoMinEnv().length?`${sinStock?`<b style="color:var(--crit)">${sinStock} sin stock</b> · `:""}${bm.length?`La más urgente: <b style="color:var(--fg)">${esc(bm[0].nombre)}</b>`:`Envases: <b style="color:var(--fg)">${esc(bajoMinEnv()[0].nombre)}</b>`}`:"Todo el stock está por encima del mínimo."}</div><div class="more">Ver detalle →</div></button>
   <button class="sumcard tone-acc" data-act="drawer" data-id="cobros"><div class="top"><h3>Cobranzas pendientes</h3><span class="ic">${ico("cobranzas")}</span></div><div class="big">${money(porCobrar)}</div><div class="sub">${pend.length} ${pend.length===1?"remito":"remitos"} por cobrar · ${venc.length?`<b style="color:var(--crit)">${venc.length} ${venc.length===1?"vencido":"vencidos"}</b>`:"ninguno vencido"}</div><div class="more">Ver detalle →</div></button>
-  ${(()=>{const lv=lotesVenc(),ve=lv.filter(x=>x.dias<0).length;return `<button class="sumcard tone-crit" data-act="drawer" data-id="venc"><div class="top"><h3>Vencimientos</h3><span class="ic">${ico("stock")}</span></div><div class="big">${lv.length}<small>${lv.length===1?"lote":"lotes"}</small></div><div class="sub">${lv.length?`${ve?`<b style="color:var(--crit)">${ve} ${ve===1?"vencido":"vencidos"}</b> · `:""}Próximo: <b style="color:var(--fg)">${esc(lv[0].m.nombre)}</b> · ${fdate(lv[0].l.vence)}`:`Nada vence en los próximos ${VENC_DIAS} días.`}</div><div class="more">Ver detalle →</div></button>`})()}
+  ${(()=>{const lv=lotesVenc(),ve=lv.filter(x=>x.dias<0).length;return `<button class="sumcard tone-crit" data-act="drawer" data-id="venc"><div class="top"><h3>Vencimientos</h3><span class="ic">${ico("stock")}</span></div><div class="big">${lv.length}<small>${lv.length===1?"lote":"lotes"}</small></div><div class="sub">${lv.length?`${ve?`<b style="color:var(--crit)">${ve} ${ve===1?"vencido":"vencidos"}</b> · `:""}Próximo: <b style="color:var(--fg)">${esc(lv[0].m.nombre)}</b> · ${fdate(lv[0].l.vence)}`:`Nada vence en los próximos ${vencDias()} días.`}</div><div class="more">Ver detalle →</div></button>`})()}
   <button class="sumcard tone-mov" data-act="drawer" data-id="movs"><div class="top"><h3>Movimientos de stock</h3><span class="ic">${ico("proveedores")}</span></div><div class="big">${movW.length}<small>en los últimos 7 días</small></div><div class="sub">${last?`Último: <b style="color:var(--fg)">${esc(mp(last.mpId)?.nombre)}</b> · ${esc(last.ref)}`:"Sin movimientos."}</div><div class="more">Ver detalle →</div></button>
  </div>`;
 };
@@ -1064,8 +1065,8 @@ function drVenc(){
  const lv=lotesVenc(),ve=lv.filter(x=>x.dias<0),pr=lv.filter(x=>x.dias>=0);
  const row=({m,l,dias})=>`<div class="dr-row"><div class="dr-main"><div class="dr-line"><span class="t">${esc(m.nombre)}</span><span class="chip ${dias<0?"crit":"warn"}">${dias<0?`Vencido hace ${-dias} ${-dias===1?"día":"días"}`:dias===0?"Vence hoy":`Vence en ${dias} ${dias===1?"día":"días"}`}</span></div><div class="sub"><span class="mono">${m.cod}</span> · Lote <b class="mono">${esc(l.lote||"s/n")}</b> · vence ${fdate(l.vence)}</div><div class="dr-nums"><span>En este lote <b>${qu(m,l.cant)}</b></span><span>Stock total <b>${qu(m,m.stock)}</b></span></div></div><button class="btn sm" data-act="lotes" data-id="${m.id}">Ver lotes</button></div>`;
  return{tone:"tone-crit",eyebrow:"Stock",title:"Vencimientos",
-  sum:`${ve.length?`<span class="chip crit">${ve.length} vencidos</span>`:""}<span class="chip warn">${pr.length} vencen en ${VENC_DIAS} días</span>`,
-  body:(ve.length?`<div class="dr-sec"><span>Vencidos</span><span>${ve.length}</span></div>${ve.map(row).join("")}`:"")+(pr.length?`<div class="dr-sec"><span>Por vencer</span><span>${pr.length}</span></div>${pr.map(row).join("")}`:"")||`<div class="empty">Ningún lote vence en los próximos ${VENC_DIAS} días.</div>`,
+  sum:`${ve.length?`<span class="chip crit">${ve.length} vencidos</span>`:""}<span class="chip warn">${pr.length} vencen en ${vencDias()} días</span>`,
+  body:(ve.length?`<div class="dr-sec"><span>Vencidos</span><span>${ve.length}</span></div>${ve.map(row).join("")}`:"")+(pr.length?`<div class="dr-sec"><span>Por vencer</span><span>${pr.length}</span></div>${pr.map(row).join("")}`:"")||`<div class="empty">Ningún lote vence en los próximos ${vencDias()} días.</div>`,
   foot:`<span class="sub">El sistema usa primero lo que vence antes. Los lotes se cargan al registrar una compra.</span><button class="btn" data-act="drGo" data-id="vencs">Ir a Stock</button>`};
 }
 function drCobros(){
@@ -1258,6 +1259,7 @@ V.ajustes=()=>head("Configuración","Ajustes")+
  <label class="full" style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer"><input type="checkbox" id="cfgConIva" ${S.cfg.conIva?"checked":""} style="margin-top:3px;accent-color:var(--accent)"><span><b style="display:block;font-size:13.5px">Trabajar con IVA</b><span class="sub">Apagado: los precios y totales van sin IVA. Encendido: se suma la alícuota a pedidos y facturas.</span></span></label>
  <label class="f">Alícuota de IVA (%)<input type="number" id="cfgIva" value="${S.cfg.iva}" min="0" step="0.5"></label>
  <label class="f">Plazo de cobro (días)<input type="number" id="cfgVenc" value="${S.cfg.venc}" min="0"></label>
+ <label class="f">Aviso de vencimiento de materia prima<select id="cfgVencAv">${VENC_OPC.map(d=>`<option value="${d}" ${vencDias()===d?"selected":""}>${d} días antes</option>`).join("")}</select></label>
  <div class="full"><button class="btn pri" data-act="saveCfg">Guardar parámetros</button></div>
  </div></div>
  <div class="card"><div class="card-h"><h2>Datos de la empresa</h2><span class="sub">Salen en el remito</span></div><div class="card-b fields">
@@ -1563,7 +1565,7 @@ function costosSave(){const pct=parseNum($("#coPct").value);if(!pct){toast("Pon�
 /* lotes de materia prima */
 function lotesModal(id){const m=mp(id),L=lotesVivos(m).sort((a,b)=>(a.vence||"9999").localeCompare(b.vence||"9999")),t=todayISO();const sl=Math.max(0,m.stock-L.reduce((a,l)=>a+l.cant,0));
  modal("Lotes de "+esc(m.nombre),`<div class="tw" style="border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>Lote</th><th>Ingresó</th><th>Vence</th><th class="num">Cantidad</th><th></th></tr></thead><tbody>
- ${L.map(l=>{const d=l.vence?daysBetween(t,l.vence):null;return `<tr><td class="mono">${esc(l.lote||"s/n")}</td><td class="mono">${l.fecha?fdate(l.fecha):"—"}</td><td>${l.vence?`<span class="mono">${fdate(l.vence)}</span> ${d<0?'<span class="chip crit">Vencido</span>':d<=VENC_DIAS?`<span class="chip warn">${d} días</span>`:""}`:"—"}</td><td class="num">${qu(m,l.cant)}</td><td class="num"><button class="btn sm ghost" data-act="loteDescartar" data-id="${m.id}:${l.id}" title="Saca este lote del stock (por ejemplo, si venció)">Descartar</button></td></tr>`}).join("")}
+ ${L.map(l=>{const d=l.vence?daysBetween(t,l.vence):null;return `<tr><td class="mono">${esc(l.lote||"s/n")}</td><td class="mono">${l.fecha?fdate(l.fecha):"—"}</td><td>${l.vence?`<span class="mono">${fdate(l.vence)}</span> ${d<0?'<span class="chip crit">Vencido</span>':d<=vencDias()?`<span class="chip warn">${d} días</span>`:""}`:"—"}</td><td class="num">${qu(m,l.cant)}</td><td class="num"><button class="btn sm ghost" data-act="loteDescartar" data-id="${m.id}:${l.id}" title="Saca este lote del stock (por ejemplo, si venció)">Descartar</button></td></tr>`}).join("")}
  ${sl>1e-6?`<tr><td class="muted">Sin lote</td><td>—</td><td>—</td><td class="num muted">${qu(m,sl)}</td><td></td></tr>`:""}</tbody></table></div>
  <p class="sub" style="margin-top:10px">Al producir se usa primero el lote que vence antes. En cada pedido queda anotado qué lotes se usaron.</p>`,`<button class="btn" data-act="close">Cerrar</button>`,{wide:true,eyebrow:`${m.cod} · stock ${qu(m,m.stock)}`,nofocus:true})}
 function loteDescartar(k){const[mid,lid]=k.split(":");const m=mp(mid),l=(m.lotes||[]).find(x=>x.id===lid);if(!l)return;const c=Math.min(l.cant,m.stock);
@@ -1748,7 +1750,7 @@ const A={
   save();closeModal();render()},
  editCli:(id,el,e)=>{e.stopPropagation();simpleEntity("cli",id)},
  editProv:(id,el,e)=>{e.stopPropagation();simpleEntity("prov",id)},
- saveCfg:()=>{S.cfg.conIva=$("#cfgConIva").checked;S.cfg.iva=parseNum($("#cfgIva").value);S.cfg.venc=parseNum($("#cfgVenc").value);logA("Cambió los parámetros",`IVA ${S.cfg.conIva?"activado":"desactivado"} · plazo de cobro ${S.cfg.venc} días`);save();render();toast("Parámetros guardados")},
+ saveCfg:()=>{S.cfg.conIva=$("#cfgConIva").checked;S.cfg.iva=parseNum($("#cfgIva").value);S.cfg.venc=parseNum($("#cfgVenc").value);S.cfg.vencAviso=+$("#cfgVencAv").value||30;logA("Cambió los parámetros",`IVA ${S.cfg.conIva?"activado":"desactivado"} · plazo de cobro ${S.cfg.venc} días · aviso de vencimiento ${S.cfg.vencAviso} días antes`);save();render();toast("Parámetros guardados")},
  resetAsk:()=>{$("#resetBox").innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub">¿Seguro?</span><button class="btn danger" data-act="resetDo">Sí, restablecer</button><button class="btn ghost" data-act="resetNo">No</button></div>'},
  drawer:k=>{ui.drawer=k;drawer(true)},
  drClose:()=>{ui.drawer=null;drawer()},
@@ -2168,7 +2170,7 @@ const TOUR=[
  {r:"stock",pre:()=>tourOpenCompra(),t:["#modalRoot .callout.info"],h:"Qué pasa al registrarla",x:"Se <b>suma al stock</b>, queda un <b>movimiento de ingreso</b>, se anota la <b>deuda con el proveedor</b> y se guarda el <b>costo nuevo</b>. Si cambió, se recalculan solos los precios de las fórmulas que la usan."},
  {r:"stock",t:["#stockBody tr:first-child td:last-child"],h:"Atajos en cada fila",x:"<b>Ingreso</b> abre la compra con esa materia prima ya elegida. El botón <b>⋯</b> abre el resto: <b>Ajustar stock</b> después de un recuento, <b>Ver lotes</b> (y descartar uno vencido), <b>Editar datos</b> y <b>Eliminar</b>."},
  {r:"stock",pre:()=>{if(ui.stockTab!=="env"){ui.stockTab="env";render()}},t:[".card>.tw",".main .card"],h:"Envases",x:"Las presentaciones que usan (botella de 1 kg, bidón de 5, 10 o 20 kg, tambor de 30 kg) con su stock, mínimo y precio. Se descuentan solos al aprobar el lote y avisan cuando hay que reponer."},
- {r:"stock",pre:()=>{if(ui.stockTab!=="mp"){ui.stockTab="mp";render()}},t:["[data-act=stockF][data-id=venc]",".filters"],h:"Vencidas o por vencer",x:"Este filtro muestra solo las materias primas con algún lote vencido o que vence en los próximos 30 días."},
+ {r:"stock",pre:()=>{if(ui.stockTab!=="mp"){ui.stockTab="mp";render()}},t:["[data-act=stockF][data-id=venc]",".filters"],h:"Vencidas o por vencer",x:()=>`Este filtro muestra solo las materias primas con algún lote vencido o que vence en los próximos ${vencDias()} días. El plazo del aviso se elige en Ajustes.`},
  {r:"cobranzas",t:[".main .card"],h:"Cobranzas",x:"Los remitos pendientes de cobro con su vencimiento. Se pueden registrar cobros parciales y el medio de pago."},
  {r:"recaudacion",t:["#barsWrap",".main .card"],h:"Recaudación",x:"Lo cobrado por semana, mes o año, comparado con el período anterior, más los medios de pago y los clientes que más pagaron."},
  {r:"facturacion",t:[".card>.tw"],h:"Remitos y comprobantes",x:"Todo lo emitido, con buscador por cliente, número de pedido, factura, remito o producto, y filtros de pendientes y cobradas. Desde el botón Remito lo imprimís o se lo mandás por WhatsApp al cliente."},
